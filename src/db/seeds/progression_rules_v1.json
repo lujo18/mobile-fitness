@@ -1,0 +1,153 @@
+[
+  {
+    "id": "rule_none",
+    "name": "Manual (No Auto-Progression)",
+    "engine": "none",
+    "params": {
+      "engine": "none"
+    }
+  },
+  {
+    "id": "rule_linear_std",
+    "name": "Linear Standard (+5 lb, 3-miss deload)",
+    "engine": "linear",
+    "params": {
+      "engine": "linear",
+      "incrementG": 2268,
+      "failThreshold": 3,
+      "deloadPct": 0.1,
+      "minSetsRequired": 3
+    }
+  },
+  {
+    "id": "rule_dp_6_8",
+    "name": "Double Progression (6–8 reps)",
+    "engine": "double_classic",
+    "params": {
+      "engine": "double_classic",
+      "repMin": 6,
+      "repMax": 8,
+      "incrementG": 2268,
+      "stallLimit": 3,
+      "deloadPct": 0.1
+    }
+  },
+  {
+    "id": "rule_dp_8_12",
+    "name": "Double Progression (8–12 reps)",
+    "engine": "double_classic",
+    "params": {
+      "engine": "double_classic",
+      "repMin": 8,
+      "repMax": 12,
+      "incrementG": 2268,
+      "stallLimit": 3,
+      "deloadPct": 0.1
+    }
+  },
+  {
+    "id": "rule_ddp_8_12",
+    "name": "Dynamic Double (Per-Set, 8–12 reps)",
+    "engine": "double_dynamic",
+    "params": {
+      "engine": "double_dynamic",
+      "repMin": 8,
+      "repMax": 12,
+      "incrementG": 2268,
+      "mode": "per_set"
+    }
+  },
+  {
+    "id": "rule_triple_iso",
+    "name": "Triple Progression (2–4 sets × 10–15)",
+    "engine": "triple",
+    "params": {
+      "engine": "triple",
+      "setsMin": 2,
+      "setsMax": 4,
+      "repMin": 10,
+      "repMax": 15,
+      "incrementG": 1134
+    }
+  },
+  {
+    "id": "rule_sum_30",
+    "name": "Reps-Sum (≥30 total reps)",
+    "engine": "reps_sum",
+    "params": {
+      "engine": "reps_sum",
+      "totalRepsThreshold": 30,
+      "incrementG": 2268
+    }
+  },
+  {
+    "id": "rule_gzclp_t1",
+    "name": "GZCLP T1 (5×3 → 6×2 → 10×1)",
+    "engine": "stage_gzclp",
+    "params": {
+      "engine": "stage_gzclp",
+      "tier": "T1",
+      "incrementG": 2268,
+      "resetPct": 0.85
+    }
+  },
+  {
+    "id": "rule_gzclp_t2",
+    "name": "GZCLP T2 (3×10 → 3×8 → 3×6)",
+    "engine": "stage_gzclp",
+    "params": {
+      "engine": "stage_gzclp",
+      "tier": "T2",
+      "incrementG": 2268,
+      "resetPct": 0.85
+    }
+  },
+  {
+    "id": "rule_531_lower",
+    "name": "5/3/1 Wave (+10 lb TM / cycle)",
+    "engine": "wave_531",
+    "params": {
+      "engine": "wave_531",
+      "trainingMaxG": 90718,
+      "stepG": 4536,
+      "minWeek3AmrapReps": 5
+    }
+  },
+  {
+    "id": "rule_rpe_8",
+    "name": "RPE Autoregulated (Target RPE 8)",
+    "engine": "rpe_autoreg",
+    "params": {
+      "engine": "rpe_autoreg",
+      "targetRpe": 8,
+      "bumpThresholdPct": 0.02,
+      "pullbackPct": 0.05,
+      "incrementG": 2268
+    }
+  },
+  {
+    "id": "rule_apre_6",
+    "name": "APRE 6RM Autoregulation",
+    "engine": "apre",
+    "params": {
+      "engine": "apre",
+      "mode": "6rm",
+      "stepG": 2268
+    }
+  },
+  {
+    "id": "rule_tendon_iso",
+    "name": "Tendon Iso Ladder (25–45s, 24h gated)",
+    "engine": "tendon_iso_eccentric",
+    "params": {
+      "engine": "tendon_iso_eccentric",
+      "holdMinSec": 25,
+      "holdMaxSec": 45,
+      "holdStepSec": 5,
+      "loadStepG": 2268,
+      "painGreenMax": 2,
+      "painRedMin": 5,
+      "redDeloadPct": 0.2
+    }
+  }
+]

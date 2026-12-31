@@ -1,0 +1,66 @@
+[
+  {
+    "id": "shoulder_complex",
+    "displayName": "Shoulder Complex",
+    "anatomicalNote": "Rotator cuff, long-head biceps tendon (LHBT), & pec tendon",
+    "benchmarkExerciseId": "sys_active_scapular_hang",
+    "benchmarkSourceType": "bw_coaching_benchmark",
+    "defaultCooldownHours": 36
+  },
+  {
+    "id": "elbow_anterior_flexor",
+    "displayName": "Anterior Elbow & Flexors",
+    "anatomicalNote": "Distal biceps tendon & common flexor origin (golfer’s elbow)",
+    "benchmarkExerciseId": "sys_hammer_iso_hold_90",
+    "benchmarkSourceType": "bw_coaching_benchmark",
+    "defaultCooldownHours": 36
+  },
+  {
+    "id": "elbow_posterior_extensor",
+    "displayName": "Posterior Elbow & Extensors",
+    "anatomicalNote": "Distal triceps tendon & common extensor origin (tennis elbow)",
+    "benchmarkExerciseId": "sys_eccentric_wrist_extension",
+    "benchmarkSourceType": "bw_coaching_benchmark",
+    "defaultCooldownHours": 36
+  },
+  {
+    "id": "wrist_grip",
+    "displayName": "Wrists & Grip",
+    "anatomicalNote": "Finger flexor tendons & forearm endurance",
+    "benchmarkExerciseId": "sys_dead_hang",
+    "benchmarkSourceType": "clinical_norm",
+    "defaultCooldownHours": 36
+  },
+  {
+    "id": "spine_core",
+    "displayName": "Spine & Core",
+    "anatomicalNote": "Thoracic mobility, lumbar stability, & trunk bracing",
+    "benchmarkExerciseId": "sys_deep_squat_hold",
+    "benchmarkSourceType": "bw_coaching_benchmark",
+    "defaultCooldownHours": 24
+  },
+  {
+    "id": "hip_posterior",
+    "displayName": "Hips & Posterior Chain",
+    "anatomicalNote": "Proximal hamstring tendon & hip capsule",
+    "benchmarkExerciseId": "sys_deep_squat_hold",
+    "benchmarkSourceType": "bw_coaching_benchmark",
+    "defaultCooldownHours": 36
+  },
+  {
+    "id": "knee_patellar_quad",
+    "displayName": "Knees & Quads",
+    "anatomicalNote": "Patellar tendon & quadriceps tendon",
+    "benchmarkExerciseId": "sys_wall_sit_iso",
+    "benchmarkSourceType": "bw_coaching_benchmark",
+    "defaultCooldownHours": 48
+  },
+  {
+    "id": "ankle_achilles",
+    "displayName": "Ankles & Achilles",
+    "anatomicalNote": "Achilles tendon, soleus, & ankle dorsiflexion",
+    "benchmarkExerciseId": "sys_single_leg_calf_raise_hret",
+    "benchmarkSourceType": "clinical_norm",
+    "defaultCooldownHours": 48
+  }
+]

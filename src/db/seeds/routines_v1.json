@@ -1,0 +1,635 @@
+[
+  {
+    "id": "rt_push",
+    "name": "Push (Strength & Cuff)",
+    "goalTag": "hypertrophy",
+    "estimatedMinutes": 50,
+    "exercises": [
+      {
+        "exerciseId": "sys_barbell_bench_press",
+        "tierLabel": "T1",
+        "ruleId": "rule_dp_6_8",
+        "sets": 3,
+        "repMin": 6,
+        "repMax": 8,
+        "restSec": 180
+      },
+      {
+        "exerciseId": "sys_incline_db_bench_press",
+        "tierLabel": "T2",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 120
+      },
+      {
+        "exerciseId": "sys_db_lateral_raise",
+        "tierLabel": "T3",
+        "ruleId": "rule_triple_iso",
+        "sets": 3,
+        "repMin": 10,
+        "repMax": 15,
+        "restSec": 75
+      },
+      {
+        "exerciseId": "sys_rope_tricep_pushdown",
+        "tierLabel": "T3",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 10,
+        "repMax": 15,
+        "restSec": 75
+      },
+      {
+        "exerciseId": "sys_external_rotation_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 30,
+        "restSec": 60
+      }
+    ]
+  },
+  {
+    "id": "rt_pull",
+    "name": "Pull (Back, Biceps & Grip)",
+    "goalTag": "hypertrophy",
+    "estimatedMinutes": 50,
+    "exercises": [
+      {
+        "exerciseId": "sys_pull_up",
+        "tierLabel": "T1",
+        "ruleId": "rule_dp_6_8",
+        "sets": 3,
+        "repMin": 6,
+        "repMax": 10,
+        "restSec": 150
+      },
+      {
+        "exerciseId": "sys_chest_supported_row",
+        "tierLabel": "T2",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 90
+      },
+      {
+        "exerciseId": "sys_face_pull",
+        "tierLabel": "T3",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 12,
+        "repMax": 15,
+        "restSec": 75
+      },
+      {
+        "exerciseId": "sys_db_hammer_curl",
+        "tierLabel": "T3",
+        "ruleId": "rule_triple_iso",
+        "sets": 3,
+        "repMin": 10,
+        "repMax": 15,
+        "restSec": 75,
+        "tempo": "3-1-1-0"
+      },
+      {
+        "exerciseId": "sys_dead_hang",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 30,
+        "restSec": 75
+      }
+    ]
+  },
+  {
+    "id": "rt_legs",
+    "name": "Legs (Quads, Hinge & Knee Shield)",
+    "goalTag": "hypertrophy",
+    "estimatedMinutes": 55,
+    "exercises": [
+      {
+        "exerciseId": "sys_barbell_back_squat",
+        "tierLabel": "T1",
+        "ruleId": "rule_dp_6_8",
+        "sets": 3,
+        "repMin": 5,
+        "repMax": 8,
+        "restSec": 180
+      },
+      {
+        "exerciseId": "sys_romanian_deadlift",
+        "tierLabel": "T2",
+        "ruleId": "rule_dp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 10,
+        "restSec": 120,
+        "tempo": "3-1-1-0"
+      },
+      {
+        "exerciseId": "sys_bulgarian_split_squat",
+        "tierLabel": "T2",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 2,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 90
+      },
+      {
+        "exerciseId": "sys_single_leg_calf_raise_hret",
+        "tierLabel": "T3",
+        "ruleId": "rule_dp_8_12",
+        "sets": 3,
+        "repMin": 10,
+        "repMax": 15,
+        "restSec": 60
+      },
+      {
+        "exerciseId": "sys_wall_sit_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 35,
+        "restSec": 90
+      }
+    ]
+  },
+  {
+    "id": "rt_upper_a",
+    "name": "Upper A (Strength)",
+    "goalTag": "strength",
+    "estimatedMinutes": 55,
+    "exercises": [
+      {
+        "exerciseId": "sys_barbell_bench_press",
+        "tierLabel": "T1",
+        "ruleId": "rule_linear_std",
+        "sets": 3,
+        "repMin": 5,
+        "repMax": 5,
+        "restSec": 180
+      },
+      {
+        "exerciseId": "sys_barbell_row",
+        "tierLabel": "T2",
+        "ruleId": "rule_dp_6_8",
+        "sets": 3,
+        "repMin": 6,
+        "repMax": 8,
+        "restSec": 120
+      },
+      {
+        "exerciseId": "sys_barbell_overhead_press",
+        "tierLabel": "T2",
+        "ruleId": "rule_dp_6_8",
+        "sets": 3,
+        "repMin": 6,
+        "repMax": 8,
+        "restSec": 120
+      },
+      {
+        "exerciseId": "sys_incline_db_curl",
+        "tierLabel": "T3",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 2,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 75,
+        "tempo": "3-1-1-0"
+      },
+      {
+        "exerciseId": "sys_dead_hang",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 30,
+        "restSec": 75
+      }
+    ]
+  },
+  {
+    "id": "rt_lower_a",
+    "name": "Lower A (Quad & Patellar)",
+    "goalTag": "strength",
+    "estimatedMinutes": 55,
+    "exercises": [
+      {
+        "exerciseId": "sys_barbell_back_squat",
+        "tierLabel": "T1",
+        "ruleId": "rule_linear_std",
+        "sets": 3,
+        "repMin": 5,
+        "repMax": 5,
+        "restSec": 180
+      },
+      {
+        "exerciseId": "sys_romanian_deadlift",
+        "tierLabel": "T2",
+        "ruleId": "rule_dp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 10,
+        "restSec": 120
+      },
+      {
+        "exerciseId": "sys_seated_leg_curl",
+        "tierLabel": "T3",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 10,
+        "repMax": 12,
+        "restSec": 90
+      },
+      {
+        "exerciseId": "sys_single_leg_calf_raise_hret",
+        "tierLabel": "T3",
+        "ruleId": "rule_dp_8_12",
+        "sets": 3,
+        "repMin": 10,
+        "repMax": 15,
+        "restSec": 60
+      },
+      {
+        "exerciseId": "sys_wall_sit_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 35,
+        "restSec": 90
+      }
+    ]
+  },
+  {
+    "id": "rt_upper_b",
+    "name": "Upper B (Hypertrophy & Joints)",
+    "goalTag": "hypertrophy",
+    "estimatedMinutes": 50,
+    "exercises": [
+      {
+        "exerciseId": "sys_incline_db_bench_press",
+        "tierLabel": "T1",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 120
+      },
+      {
+        "exerciseId": "sys_lat_pulldown",
+        "tierLabel": "T2",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 90
+      },
+      {
+        "exerciseId": "sys_chest_supported_row",
+        "tierLabel": "T2",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 90
+      },
+      {
+        "exerciseId": "sys_overhead_cable_tricep_ext",
+        "tierLabel": "T3",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 2,
+        "repMin": 10,
+        "repMax": 15,
+        "restSec": 75
+      },
+      {
+        "exerciseId": "sys_eccentric_wrist_extension",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "repMin": 10,
+        "repMax": 12,
+        "restSec": 60,
+        "tempo": "4-1-1-0"
+      }
+    ]
+  },
+  {
+    "id": "rt_lower_b",
+    "name": "Lower B (Hinge & Achilles)",
+    "goalTag": "hypertrophy",
+    "estimatedMinutes": 50,
+    "exercises": [
+      {
+        "exerciseId": "sys_conventional_deadlift",
+        "tierLabel": "T1",
+        "ruleId": "rule_linear_std",
+        "sets": 3,
+        "repMin": 5,
+        "repMax": 5,
+        "restSec": 180
+      },
+      {
+        "exerciseId": "sys_leg_press",
+        "tierLabel": "T2",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 120
+      },
+      {
+        "exerciseId": "sys_bulgarian_split_squat",
+        "tierLabel": "T3",
+        "ruleId": "rule_ddp_8_12",
+        "sets": 2,
+        "repMin": 8,
+        "repMax": 12,
+        "restSec": 90
+      },
+      {
+        "exerciseId": "sys_seated_soleus_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 35,
+        "restSec": 75
+      },
+      {
+        "exerciseId": "sys_tibialis_raise",
+        "tierLabel": "tendon",
+        "ruleId": "rule_dp_8_12",
+        "sets": 2,
+        "repMin": 15,
+        "repMax": 20,
+        "restSec": 60
+      }
+    ]
+  },
+  {
+    "id": "rt_full_body_a",
+    "name": "Full Body A",
+    "goalTag": "hybrid",
+    "estimatedMinutes": 45,
+    "exercises": [
+      {
+        "exerciseId": "sys_barbell_back_squat",
+        "tierLabel": "T1",
+        "ruleId": "rule_linear_std",
+        "sets": 3,
+        "repMin": 5,
+        "repMax": 5,
+        "restSec": 180
+      },
+      {
+        "exerciseId": "sys_barbell_bench_press",
+        "tierLabel": "T1",
+        "ruleId": "rule_linear_std",
+        "sets": 3,
+        "repMin": 5,
+        "repMax": 5,
+        "restSec": 150
+      },
+      {
+        "exerciseId": "sys_barbell_row",
+        "tierLabel": "T2",
+        "ruleId": "rule_dp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 10,
+        "restSec": 120
+      },
+      {
+        "exerciseId": "sys_single_leg_calf_raise_hret",
+        "tierLabel": "tendon",
+        "ruleId": "rule_dp_8_12",
+        "sets": 2,
+        "repMin": 10,
+        "repMax": 15,
+        "restSec": 60
+      }
+    ]
+  },
+  {
+    "id": "rt_full_body_b",
+    "name": "Full Body B",
+    "goalTag": "hybrid",
+    "estimatedMinutes": 45,
+    "exercises": [
+      {
+        "exerciseId": "sys_romanian_deadlift",
+        "tierLabel": "T1",
+        "ruleId": "rule_dp_6_8",
+        "sets": 3,
+        "repMin": 6,
+        "repMax": 8,
+        "restSec": 150
+      },
+      {
+        "exerciseId": "sys_barbell_overhead_press",
+        "tierLabel": "T1",
+        "ruleId": "rule_linear_std",
+        "sets": 3,
+        "repMin": 5,
+        "repMax": 5,
+        "restSec": 150
+      },
+      {
+        "exerciseId": "sys_pull_up",
+        "tierLabel": "T2",
+        "ruleId": "rule_dp_6_8",
+        "sets": 3,
+        "repMin": 6,
+        "repMax": 10,
+        "restSec": 120
+      },
+      {
+        "exerciseId": "sys_wall_sit_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 35,
+        "restSec": 75
+      }
+    ]
+  },
+  {
+    "id": "rt_armor_knee",
+    "name": "Knee & Patellar Shield",
+    "goalTag": "tendon_armor",
+    "estimatedMinutes": 10,
+    "exercises": [
+      {
+        "exerciseId": "sys_wall_sit_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 3,
+        "durationSec": 35,
+        "restSec": 90
+      },
+      {
+        "exerciseId": "sys_tibialis_raise",
+        "tierLabel": "tendon",
+        "ruleId": "rule_dp_8_12",
+        "sets": 3,
+        "repMin": 15,
+        "repMax": 20,
+        "restSec": 60
+      }
+    ]
+  },
+  {
+    "id": "rt_armor_achilles",
+    "name": "Achilles & Ankle Armor",
+    "goalTag": "tendon_armor",
+    "estimatedMinutes": 10,
+    "exercises": [
+      {
+        "exerciseId": "sys_seated_soleus_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 3,
+        "durationSec": 35,
+        "restSec": 75
+      },
+      {
+        "exerciseId": "sys_single_leg_calf_raise_hret",
+        "tierLabel": "tendon",
+        "ruleId": "rule_dp_8_12",
+        "sets": 3,
+        "repMin": 10,
+        "repMax": 15,
+        "restSec": 60,
+        "tempo": "4-1-1-0"
+      }
+    ]
+  },
+  {
+    "id": "rt_armor_elbow_grip",
+    "name": "Elbow & Grip Bulletproof",
+    "goalTag": "tendon_armor",
+    "estimatedMinutes": 10,
+    "exercises": [
+      {
+        "exerciseId": "sys_eccentric_wrist_extension",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 3,
+        "repMin": 10,
+        "repMax": 12,
+        "restSec": 60,
+        "tempo": "4-1-1-0"
+      },
+      {
+        "exerciseId": "sys_hammer_iso_hold_90",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 30,
+        "restSec": 75
+      },
+      {
+        "exerciseId": "sys_dead_hang",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 30,
+        "restSec": 75
+      }
+    ]
+  },
+  {
+    "id": "rt_armor_shoulder",
+    "name": "Shoulder & Cuff Durability",
+    "goalTag": "tendon_armor",
+    "estimatedMinutes": 8,
+    "exercises": [
+      {
+        "exerciseId": "sys_external_rotation_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 3,
+        "durationSec": 30,
+        "restSec": 60
+      },
+      {
+        "exerciseId": "sys_active_scapular_hang",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 25,
+        "restSec": 75
+      }
+    ]
+  },
+  {
+    "id": "rt_armor_hip_spine",
+    "name": "Hip & Spine Longevity",
+    "goalTag": "tendon_armor",
+    "estimatedMinutes": 8,
+    "exercises": [
+      {
+        "exerciseId": "sys_deep_squat_hold",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 3,
+        "durationSec": 45,
+        "restSec": 60
+      },
+      {
+        "exerciseId": "sys_dead_bug",
+        "tierLabel": "tendon",
+        "ruleId": "rule_dp_8_12",
+        "sets": 2,
+        "repMin": 10,
+        "repMax": 12,
+        "restSec": 60
+      }
+    ]
+  },
+  {
+    "id": "rt_home_zero_eq",
+    "name": "Home Zero-Equipment Reset",
+    "goalTag": "home",
+    "estimatedMinutes": 15,
+    "exercises": [
+      {
+        "exerciseId": "sys_push_up",
+        "tierLabel": "T1",
+        "ruleId": "rule_dp_8_12",
+        "sets": 3,
+        "repMin": 8,
+        "repMax": 15,
+        "restSec": 75,
+        "tempo": "3-1-1-0"
+      },
+      {
+        "exerciseId": "sys_wall_sit_iso",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 35,
+        "restSec": 75
+      },
+      {
+        "exerciseId": "sys_single_leg_calf_raise_hret",
+        "tierLabel": "tendon",
+        "ruleId": "rule_dp_8_12",
+        "sets": 2,
+        "repMin": 12,
+        "repMax": 20,
+        "restSec": 60
+      },
+      {
+        "exerciseId": "sys_deep_squat_hold",
+        "tierLabel": "tendon",
+        "ruleId": "rule_tendon_iso",
+        "sets": 2,
+        "durationSec": 45,
+        "restSec": 60
+      }
+    ]
+  }
+]

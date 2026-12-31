@@ -1,0 +1,221 @@
+[
+  {
+    "id": "plan_bulletproof_hypertrophy",
+    "name": "Bulletproof Hypertrophy (Signature)",
+    "description": "4-day Upper/Lower pairing dynamic double progression with built-in tendon armor slots and a scheduled Week 7 deload.",
+    "level": "all",
+    "daysPerWeek": 4,
+    "cycleWeeks": 7,
+    "defaultScheduleMode": "rolling",
+    "slots": [
+      {
+        "dayIndex": 0,
+        "routineId": "rt_upper_a",
+        "label": "Upper A"
+      },
+      {
+        "dayIndex": 1,
+        "routineId": "rt_lower_a",
+        "label": "Lower A"
+      },
+      {
+        "dayIndex": 3,
+        "routineId": "rt_upper_b",
+        "label": "Upper B"
+      },
+      {
+        "dayIndex": 4,
+        "routineId": "rt_lower_b",
+        "label": "Lower B"
+      }
+    ],
+    "deloadWeek": 7
+  },
+  {
+    "id": "plan_foundational_3d_lp",
+    "name": "Foundational 3-Day Full Body (LP)",
+    "description": "Alternating Full Body A/B linear progression ideal for building your base cleanly.",
+    "level": "beginner",
+    "daysPerWeek": 3,
+    "cycleWeeks": 1,
+    "defaultScheduleMode": "rolling",
+    "slots": [
+      {
+        "dayIndex": 0,
+        "routineId": "rt_full_body_a",
+        "label": "Full Body A"
+      },
+      {
+        "dayIndex": 2,
+        "routineId": "rt_full_body_b",
+        "label": "Full Body B"
+      },
+      {
+        "dayIndex": 4,
+        "routineId": "rt_full_body_a",
+        "label": "Full Body A"
+      }
+    ],
+    "deloadWeek": null
+  },
+  {
+    "id": "plan_gzclp_4d",
+    "name": "GZCLP 4-Day Tiered Linear",
+    "description": "Classic T1/T2/T3 rotation with built-in stage transitions (5×3 → 6×2 → 10×1) to handle stalls gracefully.",
+    "level": "beginner",
+    "daysPerWeek": 4,
+    "cycleWeeks": 1,
+    "defaultScheduleMode": "rolling",
+    "slots": [
+      {
+        "dayIndex": 0,
+        "routineId": "rt_upper_a",
+        "label": "Day 1"
+      },
+      {
+        "dayIndex": 1,
+        "routineId": "rt_lower_a",
+        "label": "Day 2"
+      },
+      {
+        "dayIndex": 3,
+        "routineId": "rt_upper_b",
+        "label": "Day 3"
+      },
+      {
+        "dayIndex": 4,
+        "routineId": "rt_lower_b",
+        "label": "Day 4"
+      }
+    ],
+    "deloadWeek": null
+  },
+  {
+    "id": "plan_phul_4d",
+    "name": "Upper / Lower (PHUL Style)",
+    "description": "Two heavy strength days paired with two hypertrophy & joint-friendly days plus Week 9 deload.",
+    "level": "intermediate",
+    "daysPerWeek": 4,
+    "cycleWeeks": 9,
+    "defaultScheduleMode": "rolling",
+    "slots": [
+      {
+        "dayIndex": 0,
+        "routineId": "rt_upper_a",
+        "label": "Upper Power"
+      },
+      {
+        "dayIndex": 1,
+        "routineId": "rt_lower_a",
+        "label": "Lower Power"
+      },
+      {
+        "dayIndex": 3,
+        "routineId": "rt_upper_b",
+        "label": "Upper Hypertrophy"
+      },
+      {
+        "dayIndex": 4,
+        "routineId": "rt_lower_b",
+        "label": "Lower Hypertrophy"
+      }
+    ],
+    "deloadWeek": 9
+  },
+  {
+    "id": "plan_531_wave",
+    "name": "5/3/1 Training Max Wave",
+    "description": "Submaximal 4-week wave progression with built-in Week 4 deload — gentle on tendons long-term.",
+    "level": "intermediate",
+    "daysPerWeek": 4,
+    "cycleWeeks": 4,
+    "defaultScheduleMode": "rolling",
+    "slots": [
+      {
+        "dayIndex": 0,
+        "routineId": "rt_lower_a",
+        "label": "Squat Wave"
+      },
+      {
+        "dayIndex": 1,
+        "routineId": "rt_upper_a",
+        "label": "Bench Wave"
+      },
+      {
+        "dayIndex": 3,
+        "routineId": "rt_lower_b",
+        "label": "Deadlift Wave"
+      },
+      {
+        "dayIndex": 4,
+        "routineId": "rt_upper_b",
+        "label": "OHP Wave"
+      }
+    ],
+    "deloadWeek": 4
+  },
+  {
+    "id": "plan_ppl_6d",
+    "name": "Push / Pull / Legs (6-Day)",
+    "description": "High-volume 6-day split. Watch elbow & shoulder ACWR closely on consecutive Push/Pull days.",
+    "level": "advanced",
+    "daysPerWeek": 6,
+    "cycleWeeks": 7,
+    "defaultScheduleMode": "rolling",
+    "slots": [
+      {
+        "dayIndex": 0,
+        "routineId": "rt_push",
+        "label": "Push 1"
+      },
+      {
+        "dayIndex": 1,
+        "routineId": "rt_pull",
+        "label": "Pull 1"
+      },
+      {
+        "dayIndex": 2,
+        "routineId": "rt_legs",
+        "label": "Legs 1"
+      },
+      {
+        "dayIndex": 3,
+        "routineId": "rt_push",
+        "label": "Push 2"
+      },
+      {
+        "dayIndex": 4,
+        "routineId": "rt_pull",
+        "label": "Pull 2"
+      },
+      {
+        "dayIndex": 5,
+        "routineId": "rt_legs",
+        "label": "Legs 2"
+      }
+    ],
+    "deloadWeek": 7
+  },
+  {
+    "id": "plan_hybrid_2d",
+    "name": "Hybrid Runner / Lifter (2×/wk)",
+    "description": "Sustainable 2-day strength + Achilles/Patellar shield matching the top Strava longevity cadence.",
+    "level": "all",
+    "daysPerWeek": 2,
+    "cycleWeeks": 1,
+    "defaultScheduleMode": "rolling",
+    "slots": [
+      {
+        "dayIndex": 0,
+        "routineId": "rt_full_body_a",
+        "label": "Full Body A"
+      },
+      {
+        "dayIndex": 3,
+        "routineId": "rt_full_body_b",
+        "label": "Full Body B"
+      }
+    ],
+    "deloadWeek": null
+  }
+]

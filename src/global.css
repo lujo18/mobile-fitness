@@ -1,9 +1,71 @@
+@import 'tailwindcss';
+@import 'uniwind';
+@import 'heroui-native/styles';
+@import 'heroui-native/styles/vibrant';
+
+@source '../node_modules/heroui-native/lib';
+
 :root {
   --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', Inter, ui-sans-serif,
+    system-ui, sans-serif;
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
+}
+
+/* Strict Citron Cadre theme variable overrides (DESIGN.md) */
+@layer theme {
+  :root,
+  [data-theme='dark'],
+  .dark {
+    --background: #0c0c0d;
+    --foreground: #ffffff;
+    --surface: #1b1b1d;
+    --surface-foreground: #e9e9ec;
+    --surface-secondary: #262629;
+    --surface-tertiary: #2e2e32;
+    --overlay: #1b1b1d;
+    --overlay-foreground: #ffffff;
+    --muted: #a9a9af;
+    --default: #262629;
+    --default-foreground: #ffffff;
+    --accent: #e3ff1f;
+    --accent-foreground: #0c0c0d;
+    --success: #e3ff1f;
+    --success-foreground: #0c0c0d;
+    --warning: #a9a9af;
+    --warning-foreground: #0c0c0d;
+    --danger: #e9e9ec;
+    --danger-foreground: #0c0c0d;
+    --border: #303034;
+    --divider: #303034;
+    --field-background: #262629;
+    --field-foreground: #ffffff;
+    --field-placeholder: #6c6c73;
+    --field-border: #303034;
+    --segment: #1b1b1d;
+    --segment-foreground: #ffffff;
+  }
+}
+
+/* Clean dark gym-floor scrollbar on web */
+html,
+body,
+#root {
+  background-color: #0c0c0d;
+  color: #ffffff;
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: #0c0c0d;
+}
+::-webkit-scrollbar-thumb {
+  background: #303034;
+  border-radius: 9999px;
 }

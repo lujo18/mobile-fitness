@@ -1,56 +1,36 @@
-# Welcome to your Expo app 👋
+# Sinew
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Local-first strength & tendon longevity workout logger built with **Expo SDK 58**, **Expo Router**, **TypeScript**, **HeroUI Native**, **Uniwind / Tailwind CSS 4**, **`expo-sqlite`**, and **`react-native-svg`** — styled strictly in the **Citron Cadre** design system ([DESIGN.md](./DESIGN.md)).
 
-## Get started
+## Key Capabilities
+- **3-Way Workout Launch**: Active Plan hero, **Blank Workout** free log, or **15 saved routines** (`7` pre-coded plans + Custom Plan Builder).
+- **Full Gym Logger**: Docked `GymNumericKeypad` (steppers, RIR/RPE/Pain chips, Warm-Up ramp, visual Plate Calc), 3-tier notes, multi-exercise circuits w/ auto-scroll, background-safe rest timer, `Split L/R`, double-volume dumbbell math, 5s undo, and post-workout Batch Review + PNG share card.
+- **Dual-Layer Bodygraph & Tendon Intelligence**: Sculpted **Male / Female × Front / Back** SVG muscle charts (`assets/anatomy/`), 9 muscle rank tiers (`Wood → Olympian`), 6 tendon material tiers (`Cord → Adamant`), ACWR spikes, and 24h morning stiffness check-ins.
+- **Measurements & Weight Tracking Hub**: 3-tab `/tools/measurements` screen (`Overview`, `Log & Detail`, `Body Areas`) with `MiniSparkline`, L/R symmetry overlay, `0%`-normalized **Relative Body Size** area chart, and icon-badged **Weight Progression / Volume Lifted / Frequency Hit** analytics.
+- **860-Exercise Library**: Searchable catalog with **675 animated RepDB dual-pose loops** and full custom CRUD/cloning.
+- **Local Data Portability**: `expo-sqlite` (native WAL/FK) + `AsyncStorage` (web), JSON backup/restore, CSV export, and Strong/Hevy CSV importer.
 
-1. Install dependencies
+## Documentation Map
+- **[PLAN.md](./PLAN.md)** — Master index & current status
+- **[DESIGN.md](./DESIGN.md)** — Citron Cadre design system tokens & rules
+- **`docs/active/`** — Open roadmap ([NEXT_FEATURES_SPEC.md](./docs/active/NEXT_FEATURES_SPEC.md), [NATIVE_AND_RELEASE.md](./docs/active/NATIVE_AND_RELEASE.md))
+- **`docs/reference/`** — Architecture, SQLite DDL & domain research
+- **`docs/archive/`** — Completed v3.0/v3.1 plans & audits
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Quick Start
 
 ```bash
-npm run reset-project
+npm install
+npx expo start          # Expo Go / Simulator / Dev Client
+npx tsc --noEmit        # Strict TypeScript check
+npm run test:engines    # Pure engine unit tests (19/19)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### Single-Bundle Web Preview Export
+```bash
+(ulimit -Sn 65536 2>/dev/null || ulimit -Sn $(ulimit -Hn); \
+  npx expo export --platform web --output-dir dist-preview --max-workers 1)
+```
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Attribution
+Exercise data & illustrations by **RepDB** (`repdb.co`). Strength percentile curves use offline parametric scaling (age + bodyweight + sex) anchored to published percentile bands — no backend required.
