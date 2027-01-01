@@ -1,9 +1,11 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Activity, ChevronLeft, Shield, ShieldCheck } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
+import { Activity, ChevronLeft, Share2, Shield, ShieldCheck } from 'lucide-react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Modal, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
 
-import { AcwrDot, TendonMaterialBadge } from '@/components/bodygraph/RankBadges';
+import { RankEmblem } from '@/components/bodygraph/rankAssets';
+import { AcwrDot, getTendonTierPalette, TendonMaterialBadge } from '@/components/bodygraph/RankBadges';
 import { MetricAreaChart } from '@/components/charts/BodyMetricCharts';
 import { TENDON_ARMOR_RECIPES, TENDON_MAP } from '@/data/catalog';
 import { scoreToTendonRank } from '@/engines/ranking';
@@ -16,6 +18,7 @@ import { useSyncUniwindTheme } from '@/hooks/useAppTheme';
 import { useSinew } from '@/store/sinewStore';
 import { CITRON_CADRE } from '@/theme/tokens';
 import type { TendonId } from '@/types/domain';
+import { sharePosterCapture } from '@/utils/sharePoster';
 
 const C = CITRON_CADRE.colors;
 
@@ -41,9 +44,14 @@ export default function TendonDetailScreen() {
   const rank = scoreToTendonRank(state.score);
   const warn = evaluateTendonWarning(state);
   const recipe = TENDON_ARMOR_RECIPES[tendonId];
+  const paletteMode = data.bodyDisplayPrefs.rankPaletteMode;
+  const tierSwatch = getTendonTierPalette(rank.tier, paletteMode);
 
   const [chartMode, setChartMode] = useState<TendonChartMode>('acwr');
   const [timeframe, setTimeframe] = useState<TimeframeId>('3M');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const shareRef = useRef<React.ComponentRef<typeof View> | null>(null);
 
   const tfMeta = TIMEFRAMES.find((t) => t.id === timeframe) ?? TIMEFRAMES[1];
   const cutoffMs = tfMeta.days === null ? 0 : Date.now() - tfMeta.days * 86_400_000;
@@ -82,11 +90,20 @@ export default function TendonDetailScreen() {
     router.push('/workout/active');
   };
 
+  const handleShareTendon = async () => {
+    const res = await sharePosterCapture({
+      viewRef: shareRef.current,
+      fileName: `sinew-tendon-${tendonId}`,
+      summaryText: `Sinew Chassis: ${anchor.displayName} — ${tierSwatch.label.toUpperCase()} (${state.score}/1000, ACWR ${state.acwr.toFixed(2)}×, ${state.cleanWeeksStreak} clean wks)`,
+    });
+    setShareMsg(res.message);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.canvas }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 68, gap: 16 }}>
         {/* Header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Pressable
             onPress={() => router.back()}
             style={{
@@ -105,25 +122,45 @@ export default function TendonDetailScreen() {
             <Text style={{ color: C.tertiary, fontSize: 10, fontWeight: '700', letterSpacing: 1.5 }}>
               TENDON &amp; JOINT TELEMETRY
             </Text>
-            <Text style={{ color: C.ink, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>
+            <Text style={{ color: C.ink, fontSize: 18, fontWeight: '800' }} numberOfLines={1}>
               {anchor.displayName}
             </Text>
           </View>
+          <Pressable
+            accessibilityLabel="Share tendon durability card"
+            onPress={() => {
+              setShareMsg(null);
+              setShareOpen(true);
+            }}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 9999,
+              backgroundColor: C.surface,
+              borderWidth: 0.75,
+              borderColor: C.hairline,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Share2 size={14} color={C.citron} />
+          </Pressable>
           <AcwrDot level={warn.level} label={`${state.score}`} />
         </View>
 
         {/* Hero Status Card */}
-        <View
+        <LinearGradient
+          colors={[tierSwatch.bg, C.surface]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={{
-            backgroundColor: C.surface,
             borderRadius: 20,
             padding: 16,
-            borderWidth: 1.5,
-            borderColor: C.citron,
+            borderWidth: 1.25,
+            borderColor: tierSwatch.border,
             gap: 12,
           }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <TendonMaterialBadge tier={rank.tier} confidence={state.confidence} />
+            <TendonMaterialBadge tier={rank.tier} confidence={state.confidence} paletteMode={paletteMode} />
             <View style={{ backgroundColor: C.raised, borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 4 }}>
               <Text style={{ color: C.secondary, fontSize: 10.5, fontWeight: '700' }}>
                 {anchor.benchmarkSourceType === 'clinical_norm' ? 'Clinical Norm' : 'BW Coaching Benchmark'}
@@ -137,7 +174,7 @@ export default function TendonDetailScreen() {
             {[
               { k: 'DURABILITY', v: `${state.score}/1000` },
               { k: 'ACWR', v: `${state.acwr.toFixed(2)}×` },
-              { k: 'LAST PAIN', v: state.latestMorningPain !== null ? `${state.latestMorningPain}/10` : '—' },
+              { k: 'CLEAN WKS', v: `${state.cleanWeeksStreak}` },
             ].map((st) => (
               <View key={st.k} style={{ flex: 1, backgroundColor: C.raised, borderRadius: 12, padding: 10, gap: 2 }}>
                 <Text style={{ color: C.tertiary, fontSize: 9.5, fontWeight: '700', letterSpacing: 1 }}>{st.k}</Text>
@@ -155,7 +192,65 @@ export default function TendonDetailScreen() {
               ))}
             </View>
           )}
-        </View>
+        </LinearGradient>
+
+        {/* Tendon Durability Share Card Modal */}
+        <Modal visible={shareOpen} transparent animationType="fade" onRequestClose={() => setShareOpen(false)}>
+          <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(12,12,13,0.96)', justifyContent: 'center', padding: 20 }}>
+            <View style={{ alignItems: 'center', gap: 14 }}>
+              <View ref={shareRef} collapsable={false} style={{ width: '100%', maxWidth: 328 }}>
+                <LinearGradient
+                  colors={[tierSwatch.grad[1], '#121216', '#0C0C0D']}
+                  style={{
+                    borderRadius: 26,
+                    borderWidth: 1.5,
+                    borderColor: tierSwatch.border,
+                    padding: 24,
+                    alignItems: 'center',
+                    gap: 12,
+                  }}>
+                  <Text style={{ color: tierSwatch.fg, fontSize: 10.5, fontWeight: '900', letterSpacing: 1.8 }}>
+                    TENDON DURABILITY CARD
+                  </Text>
+                  <RankEmblem kind="tendon" tier={rank.tier} size={116} borderColor={tierSwatch.border} />
+                  <Text style={{ color: tierSwatch.fg, fontSize: 30, fontWeight: '900', textTransform: 'uppercase' }}>
+                    {tierSwatch.label}
+                  </Text>
+                  <Text style={{ color: C.ink, fontSize: 15, fontWeight: '800', textAlign: 'center' }}>
+                    {anchor.displayName}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
+                    <View style={{ alignItems: 'center' }}>
+                      <Text style={{ color: C.ink, fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{state.score}</Text>
+                      <Text style={{ color: C.tertiary, fontSize: 9, fontWeight: '700' }}>SCORE</Text>
+                    </View>
+                    <View style={{ alignItems: 'center' }}>
+                      <Text style={{ color: C.citron, fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{state.acwr.toFixed(2)}×</Text>
+                      <Text style={{ color: C.tertiary, fontSize: 9, fontWeight: '700' }}>ACWR</Text>
+                    </View>
+                    <View style={{ alignItems: 'center' }}>
+                      <Text style={{ color: '#5EEAD4', fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{state.cleanWeeksStreak}</Text>
+                      <Text style={{ color: C.tertiary, fontSize: 9, fontWeight: '700' }}>CLEAN WK</Text>
+                    </View>
+                  </View>
+                  <Text style={{ color: C.tertiary, fontSize: 10, fontWeight: '800', letterSpacing: 3, marginTop: 4 }}>
+                    SINEW
+                  </Text>
+                </LinearGradient>
+              </View>
+              {shareMsg && <Text style={{ color: C.citron, fontSize: 12, fontWeight: '700' }}>{shareMsg}</Text>}
+              <View style={{ flexDirection: 'row', gap: 10, width: '100%', maxWidth: 328 }}>
+                <Pressable onPress={() => setShareOpen(false)} style={{ flex: 1, backgroundColor: C.surface, borderRadius: 9999, paddingVertical: 12, alignItems: 'center' }}>
+                  <Text style={{ color: C.ink, fontSize: 13.5, fontWeight: '800' }}>Close</Text>
+                </Pressable>
+                <Pressable onPress={handleShareTendon} style={{ flex: 1, backgroundColor: C.citron, borderRadius: 9999, paddingVertical: 12, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+                  <Share2 size={14} color={C.onCitron} />
+                  <Text style={{ color: C.onCitron, fontSize: 13.5, fontWeight: '800' }}>Share</Text>
+                </Pressable>
+              </View>
+            </View>
+          </SafeAreaView>
+        </Modal>
 
         {/* Timeframe & Chart Mode */}
         <View style={{ flexDirection: 'row', gap: 6 }}>

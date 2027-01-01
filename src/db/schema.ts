@@ -424,4 +424,100 @@ CREATE TABLE IF NOT EXISTS area_rank_cache (
   top_exercises_json TEXT NOT NULL DEFAULT '[]',
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS muscle_side_cache (
+  muscle_slug TEXT NOT NULL,
+  side TEXT NOT NULL CHECK (side IN ('left', 'right', 'both')),
+  body_area_id TEXT,
+  recovery_pct INTEGER NOT NULL DEFAULT 100 CHECK (recovery_pct BETWEEN 0 AND 100),
+  fatigue_intensity REAL NOT NULL DEFAULT 0 CHECK (fatigue_intensity BETWEEN 0 AND 1),
+  volume_7d_g INTEGER NOT NULL DEFAULT 0,
+  volume_28d_g INTEGER NOT NULL DEFAULT 0,
+  score_1000 INTEGER NOT NULL DEFAULT 0,
+  last_hit_at TEXT,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (muscle_slug, side)
+);
+
+CREATE TABLE IF NOT EXISTS rank_history (
+  id TEXT PRIMARY KEY,
+  entity_type TEXT NOT NULL CHECK (entity_type IN ('exercise', 'body_area', 'tendon')),
+  entity_id TEXT NOT NULL,
+  entity_name TEXT NOT NULL DEFAULT '',
+  prev_score_1000 INTEGER,
+  new_score_1000 INTEGER NOT NULL,
+  prev_tier TEXT,
+  new_tier TEXT NOT NULL,
+  sub_tier INTEGER NOT NULL DEFAULT 1,
+  trigger_session_id TEXT,
+  recorded_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rank_history_entity ON rank_history(entity_type, entity_id, recorded_at DESC);
+
+CREATE TABLE IF NOT EXISTS body_display_prefs (
+  id TEXT PRIMARY KEY CHECK (id = 'local_user'),
+  anatomy_gender TEXT NOT NULL DEFAULT 'male' CHECK (anatomy_gender IN ('male', 'female')),
+  default_layer TEXT NOT NULL DEFAULT 'muscles' CHECK (default_layer IN ('muscles', 'freshness', 'tendons')),
+  show_sub_groups INTEGER NOT NULL DEFAULT 0 CHECK (show_sub_groups IN (0, 1)),
+  heatmap_scale_id TEXT NOT NULL DEFAULT 'citron',
+  rank_palette_mode TEXT NOT NULL DEFAULT 'vivid' CHECK (rank_palette_mode IN ('vivid', 'citron_mono')),
+  share_show_tendons INTEGER NOT NULL DEFAULT 1 CHECK (share_show_tendons IN (0, 1)),
+  share_show_sub_groups INTEGER NOT NULL DEFAULT 0 CHECK (share_show_sub_groups IN (0, 1)),
+  updated_at TEXT NOT NULL
+);
 `;
+
+export const SCHEMA_V2_PROFILE_COLUMNS: Array<{ name: string; ddl: string }> = [
+  { name: 'display_name', ddl: 'ALTER TABLE user_profile ADD COLUMN display_name TEXT' },
+  { name: 'primary_goal', ddl: 'ALTER TABLE user_profile ADD COLUMN primary_goal TEXT' },
+  { name: 'days_per_week_goal', ddl: 'ALTER TABLE user_profile ADD COLUMN days_per_week_goal INTEGER' },
+  { name: 'equipment_access', ddl: 'ALTER TABLE user_profile ADD COLUMN equipment_access TEXT' },
+  { name: 'use_custom_keypad', ddl: 'ALTER TABLE user_profile ADD COLUMN use_custom_keypad INTEGER NOT NULL DEFAULT 0' },
+  { name: 'high_contrast_digits', ddl: 'ALTER TABLE user_profile ADD COLUMN high_contrast_digits INTEGER NOT NULL DEFAULT 0' },
+  { name: 'timer_sound_preset', ddl: "ALTER TABLE user_profile ADD COLUMN timer_sound_preset TEXT NOT NULL DEFAULT 'classic'" },
+  { name: 'metric_goals_json', ddl: "ALTER TABLE user_profile ADD COLUMN metric_goals_json TEXT NOT NULL DEFAULT '{}'" },
+];
+
+export const SCHEMA_V2_EXTRA_TABLES_SQL = `
+CREATE TABLE IF NOT EXISTS muscle_side_cache (
+  muscle_slug TEXT NOT NULL,
+  side TEXT NOT NULL CHECK (side IN ('left', 'right', 'both')),
+  body_area_id TEXT,
+  recovery_pct INTEGER NOT NULL DEFAULT 100 CHECK (recovery_pct BETWEEN 0 AND 100),
+  fatigue_intensity REAL NOT NULL DEFAULT 0 CHECK (fatigue_intensity BETWEEN 0 AND 1),
+  volume_7d_g INTEGER NOT NULL DEFAULT 0,
+  volume_28d_g INTEGER NOT NULL DEFAULT 0,
+  score_1000 INTEGER NOT NULL DEFAULT 0,
+  last_hit_at TEXT,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (muscle_slug, side)
+);
+
+CREATE TABLE IF NOT EXISTS rank_history (
+  id TEXT PRIMARY KEY,
+  entity_type TEXT NOT NULL CHECK (entity_type IN ('exercise', 'body_area', 'tendon')),
+  entity_id TEXT NOT NULL,
+  entity_name TEXT NOT NULL DEFAULT '',
+  prev_score_1000 INTEGER,
+  new_score_1000 INTEGER NOT NULL,
+  prev_tier TEXT,
+  new_tier TEXT NOT NULL,
+  sub_tier INTEGER NOT NULL DEFAULT 1,
+  trigger_session_id TEXT,
+  recorded_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rank_history_entity ON rank_history(entity_type, entity_id, recorded_at DESC);
+
+CREATE TABLE IF NOT EXISTS body_display_prefs (
+  id TEXT PRIMARY KEY CHECK (id = 'local_user'),
+  anatomy_gender TEXT NOT NULL DEFAULT 'male' CHECK (anatomy_gender IN ('male', 'female')),
+  default_layer TEXT NOT NULL DEFAULT 'muscles' CHECK (default_layer IN ('muscles', 'freshness', 'tendons')),
+  show_sub_groups INTEGER NOT NULL DEFAULT 0 CHECK (show_sub_groups IN (0, 1)),
+  heatmap_scale_id TEXT NOT NULL DEFAULT 'citron',
+  rank_palette_mode TEXT NOT NULL DEFAULT 'vivid' CHECK (rank_palette_mode IN ('vivid', 'citron_mono')),
+  share_show_tendons INTEGER NOT NULL DEFAULT 1 CHECK (share_show_tendons IN (0, 1)),
+  share_show_sub_groups INTEGER NOT NULL DEFAULT 0 CHECK (share_show_sub_groups IN (0, 1)),
+  updated_at TEXT NOT NULL
+);
+`;
+

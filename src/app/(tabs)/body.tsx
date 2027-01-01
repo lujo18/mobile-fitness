@@ -1,14 +1,17 @@
 import { useRouter } from 'expo-router';
 import { Button, Card, Chip, Input } from 'heroui-native';
-import { Ruler, Scale, Shield } from 'lucide-react-native';
+import { Award, Ruler, Scale, Shield } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
 
+import { ActivityRingCluster } from '@/components/bodygraph/ActivityRingCluster';
 import { BodygraphSVG } from '@/components/bodygraph/BodygraphSVG';
+import { MUSCLE_DISPLAY_NAMES } from '@/components/bodygraph/musclemap';
 import { AcwrDot, MuscleRankBadge, TendonMaterialBadge } from '@/components/bodygraph/RankBadges';
 import { ChassisGapChart, PainHistoryChart } from '@/components/charts/SinewCharts';
 import { BODY_AREAS, TENDON_ANCHORS, TENDON_MAP } from '@/data/catalog';
 import { fromGrams } from '@/engines/calc';
+import { computeSideAsymmetryList } from '@/engines/muscleMapBridge';
 import { scoreToTendonRank } from '@/engines/ranking';
 import { computeMuscleRecovery } from '@/engines/recovery';
 import { evaluateTendonWarning } from '@/engines/tendon';
@@ -30,6 +33,9 @@ export default function BodyScreen() {
   const {
     data,
     areaRanks,
+    muscleSideCache,
+    topSideAsymmetry,
+    updateBodyDisplayPrefs,
     exerciseMap,
     currentBodyweightG,
     logBodyweight,
@@ -59,6 +65,25 @@ export default function BodyScreen() {
     [data.sessions, exerciseMap]
   );
 
+  const asymmetryItems = useMemo(
+    () => computeSideAsymmetryList(muscleSideCache, 10, 25000),
+    [muscleSideCache]
+  );
+
+  const strengthAvg = useMemo(() => {
+    const vals = Object.values(areaRanks)
+      .map((a) => a.rank.score1000)
+      .filter((s) => s > 0);
+    return vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+  }, [areaRanks]);
+
+  const tendonAvg = useMemo(() => {
+    const vals = Object.values(data.tendonStates).map((t) => t.score);
+    return vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 300;
+  }, [data.tendonStates]);
+
+  const paletteMode = data.bodyDisplayPrefs.rankPaletteMode;
+
   const gapPairs = CHASSIS_PAIRS.map((pair) => {
     const muscleScore = areaRanks[pair.areaId]?.rank.score1000 ?? 0;
     const tendonScore = data.tendonStates[pair.tendonId]?.score ?? 0;
@@ -83,23 +108,73 @@ export default function BodyScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tokens.background }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottomPad, gap: 16 }}>
-        <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center justify-between gap-2">
           <View>
             <Text className="text-xs font-bold uppercase tracking-widest text-muted">Engine vs. Chassis</Text>
             <Text className="text-3xl font-extrabold tracking-tight text-foreground">BODY</Text>
           </View>
-          <Button size="sm" variant="secondary" onPress={() => router.push('/tools/measurements')}>
-            <Ruler size={14} color="#E3FF1F" />
-            <Button.Label>Measure</Button.Label>
-          </Button>
+          <View className="flex-row items-center gap-2">
+            <Button size="sm" variant="secondary" onPress={() => router.push('/tools/awards')}>
+              <Award size={14} color="#E3FF1F" />
+              <Button.Label>Awards</Button.Label>
+            </Button>
+            <Button size="sm" variant="secondary" onPress={() => router.push('/tools/measurements')}>
+              <Ruler size={14} color="#E3FF1F" />
+              <Button.Label>Measure</Button.Label>
+            </Button>
+          </View>
         </View>
 
-        {/* Interactive Front/Back Male/Female Sculpted SVG Bodygraph */}
+        {/* Apple Fitness-inspired Concentric Rings Telemetry Hero */}
+        <Card className="p-4">
+          <ActivityRingCluster
+            size={88}
+            strokeWidth={7.5}
+            showLegend
+            rings={[
+              {
+                id: 'body_engine',
+                label: 'Engine Avg',
+                valueText: strengthAvg > 0 ? `${strengthAvg}` : '—',
+                progress: strengthAvg / 1000,
+                colors: paletteMode === 'vivid' ? ['#68A4FF', '#3B82F6'] : ['#FFFFFF', '#A1A1AA'],
+                trackColor: 'rgba(104,164,255,0.16)',
+              },
+              {
+                id: 'body_chassis',
+                label: 'Chassis Avg',
+                valueText: `${tendonAvg}`,
+                progress: tendonAvg / 1000,
+                colors: ['#E3FF1F', '#84CC16'],
+                trackColor: 'rgba(227,255,31,0.15)',
+              },
+              {
+                id: 'body_fresh',
+                label: 'Fresh Groups',
+                valueText: `${recovery.freshCount}/11`,
+                progress: recovery.freshCount / 11,
+                colors: paletteMode === 'vivid' ? ['#5EEAD4', '#0F766E'] : ['#C4DC20', '#5B6718'],
+                trackColor: 'rgba(94,234,212,0.14)',
+              },
+            ]}
+          />
+        </Card>
+
+        {/* Interactive Front/Back Male/Female MuscleMap Bodygraph */}
         <Card className="p-4">
           <BodygraphSVG
             areaRanks={areaRanks}
             tendonStates={data.tendonStates}
             recovery={recovery}
+            sessions={data.sessions}
+            exerciseMap={exerciseMap}
+            muscleSideCache={muscleSideCache}
+            topSideAsymmetry={topSideAsymmetry}
+            asymmetryItems={asymmetryItems}
+            displayPrefs={data.bodyDisplayPrefs}
+            onUpdateDisplayPrefs={updateBodyDisplayPrefs}
+            latestPromotion={data.rankHistory[0] ?? null}
+            displayName={data.profile.displayName}
             defaultSex={data.profile.sex === 'female' ? 'female' : 'male'}
             isDark={tokens.isDark}
             onSelectTendon={(tid) => {
@@ -113,6 +188,53 @@ export default function BodyScreen() {
               router.push('/workout/active');
             }}
           />
+        </Card>
+
+        {/* Unilateral Symmetry & Balance Panel */}
+        <Card className="gap-2.5 p-4">
+          <View className="flex-row items-start justify-between gap-2">
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text className="text-sm font-bold text-foreground">Symmetry &amp; Balance (28d L/R)</Text>
+              <Text className="text-xs text-muted">
+                Flags left/right volume imbalances (&gt;10%) from your logged sets
+              </Text>
+            </View>
+            <Text style={{ flexShrink: 0 }} className="pt-0.5 text-xs font-extrabold text-[#5EEAD4]">
+              {asymmetryItems.length === 0 ? 'Balanced' : `${asymmetryItems.length} Flagged`}
+            </Text>
+          </View>
+          {asymmetryItems.length === 0 ? (
+            <Text className="text-xs text-muted">
+              No unilateral imbalances detected — keep logging Split L/R dumbbell or single-leg sets to monitor symmetry.
+            </Text>
+          ) : (
+            <View className="gap-2">
+              {asymmetryItems.slice(0, 4).map((item) => {
+                const total = Math.max(1, item.leftVolume28dG + item.rightVolume28dG);
+                const lPct = Math.round((item.leftVolume28dG / total) * 100);
+                const rPct = 100 - lPct;
+                return (
+                  <View key={item.muscleSlug} style={{ backgroundColor: '#222227', borderRadius: 12, padding: 10, gap: 6 }}>
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-xs font-bold text-foreground">
+                        {MUSCLE_DISPLAY_NAMES[item.muscleSlug]}
+                      </Text>
+                      <Text style={{ color: '#FF7B57', fontSize: 10.5, fontWeight: '800' }}>
+                        +{item.deltaPct}% {item.dominant.toUpperCase()}
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', gap: 2 }}>
+                      <View style={{ flex: Math.max(10, lPct), backgroundColor: item.dominant === 'left' ? '#FF6B4A' : '#5EEAD4' }} />
+                      <View style={{ flex: Math.max(10, rPct), backgroundColor: item.dominant === 'right' ? '#FF6B4A' : '#5EEAD4' }} />
+                    </View>
+                    <Text className="text-[10.5px] text-muted">
+                      Catch-up pick: {item.suggestedExercise} ({item.dominant === 'left' ? 'Right' : 'Left'} side first)
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
         </Card>
 
         {/* Engine vs. Chassis Gap Chart */}
@@ -172,7 +294,7 @@ export default function BodyScreen() {
                   </View>
                   <View className="mt-2">
                     {hasRank ? (
-                      <MuscleRankBadge tier={summary.rank.tier} subTier={summary.rank.subTier} compact />
+                      <MuscleRankBadge tier={summary.rank.tier} subTier={summary.rank.subTier} paletteMode={paletteMode} compact />
                     ) : (
                       <Text className="text-[11px] text-muted">Unranked yet</Text>
                     )}
@@ -236,7 +358,7 @@ export default function BodyScreen() {
                 </View>
 
                 <View className="mt-2.5 flex-row flex-wrap items-center justify-between gap-2">
-                  <TendonMaterialBadge tier={tr.tier} confidence={st.confidence} />
+                  <TendonMaterialBadge tier={tr.tier} confidence={st.confidence} paletteMode={paletteMode} />
                   <Chip size="sm" variant="secondary">
                     <Chip.Label className="text-[10px]">
                       {anchor.benchmarkSourceType === 'clinical_norm'

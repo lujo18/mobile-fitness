@@ -1,17 +1,26 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { Button, Card, Chip } from 'heroui-native';
-import { AlertTriangle, CheckCircle2, Share2, ShieldCheck, Trophy } from 'lucide-react-native';
+import { AlertTriangle, Award, CheckCircle2, Share2, ShieldCheck, Trophy } from 'lucide-react-native';
 import React, { useMemo, useRef, useState } from 'react';
-import { Platform, SafeAreaView, ScrollView, Share, Text, View } from 'react-native';
-import { captureRef } from 'react-native-view-shot';
+import { SafeAreaView, ScrollView, Text, View } from 'react-native';
 
+import {
+  BODY_VIEW_STYLES,
+  buildHeatmapHighlights,
+  HEATMAP_SCALES,
+  MuscleMapView,
+  type MuscleSlug,
+} from '@/components/bodygraph/musclemap';
+import { RankEmblem } from '@/components/bodygraph/rankAssets';
 import { TendonMaterialBadge } from '@/components/bodygraph/RankBadges';
+import { RankUpCelebrationModal } from '@/components/bodygraph/RankUpCelebrationModal';
 import { TENDON_MAP } from '@/data/catalog';
 import { formatWeight } from '@/engines/calc';
+import { buildSessionMuscleIntensityMap } from '@/engines/muscleMapBridge';
 import { scoreToTendonRank } from '@/engines/ranking';
 import { useSinew } from '@/store/sinewStore';
-import type { TendonId } from '@/types/domain';
+import type { MuscleRankTier, TendonId, TendonMaterialTier } from '@/types/domain';
+import { sharePosterCapture } from '@/utils/sharePoster';
 
 type Choice = 'accepted' | 'tendon_paused' | 'held';
 
@@ -63,32 +72,39 @@ export default function WorkoutReviewScreen() {
     return Array.from(seen).slice(0, 4);
   }, [session, exerciseMap]);
 
+  const sessionMuscleHighlights = useMemo(() => {
+    if (!session) return {};
+    const intensityMap = buildSessionMuscleIntensityMap(session, exerciseMap);
+    const entries = Object.entries(intensityMap).map(([muscle, intensity]) => ({
+      muscle: muscle as MuscleSlug,
+      intensity: intensity ?? 0,
+    }));
+    const scale =
+      data.bodyDisplayPrefs.rankPaletteMode === 'vivid'
+        ? HEATMAP_SCALES.thermalSmooth
+        : HEATMAP_SCALES.citron;
+    return buildHeatmapHighlights(entries, { colorScale: scale });
+  }, [session, exerciseMap, data.bodyDisplayPrefs.rankPaletteMode]);
+
+  const sessionPromotions = useMemo(() => {
+    if (!session) return [];
+    return data.rankHistory.filter((rh) => rh.triggerSessionId === session.id).slice(0, 3);
+  }, [data.rankHistory, session]);
+  const [showPromoModal, setShowPromoModal] = useState(true);
+
   const handleShareCard = async () => {
     if (!session) return;
     setSharing(true);
-    try {
-      const summaryText = `Sinew Workout: ${session.name} (${session.workoutDate}) — ${session.totalWorkingSets} sets, ${formatWeight(session.totalVolumeG, unit)} volume${
-        prSets.length > 0 ? `, ${prSets.length} PR${prSets.length === 1 ? '' : 's'}!` : ''
-      }`;
-      if (Platform.OS === 'web' || !shareCardRef.current) {
-        await Share.share({ message: summaryText });
-        return;
-      }
-      const uri = await captureRef(shareCardRef.current as Parameters<typeof captureRef>[0], {
-        format: 'png',
-        quality: 0.95,
-      });
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share Sinew Workout' });
-      } else {
-        await Share.share({ message: summaryText });
-      }
-    } catch {
-      // User dismissed share sheet or platform denied capture
-    } finally {
-      setSharing(false);
-    }
+    const summaryText = `Sinew Workout: ${session.name} (${session.workoutDate}) — ${session.totalWorkingSets} sets, ${formatWeight(session.totalVolumeG, unit)} volume${
+      prSets.length > 0 ? `, ${prSets.length} PR${prSets.length === 1 ? '' : 's'}!` : ''
+    }`;
+    await sharePosterCapture({
+      viewRef: shareCardRef.current,
+      fileName: `sinew-workout-${session.workoutDate}`,
+      summaryText,
+      dialogTitle: 'Share Sinew Workout',
+    });
+    setSharing(false);
   };
 
   const handleConfirm = () => {
@@ -148,6 +164,74 @@ export default function WorkoutReviewScreen() {
                 <Text className="text-[10px] font-bold uppercase text-muted">PRs</Text>
                 <Text className="mt-0.5 text-lg font-extrabold text-[#E3FF1F]">{prSets.length}</Text>
               </View>
+            </View>
+          )}
+
+          {/* Mini Dual MuscleMap showing only muscles trained in this session */}
+          {session && Object.keys(sessionMuscleHighlights).length > 0 && (
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-evenly',
+                alignItems: 'center',
+                backgroundColor: '#111114',
+                borderRadius: 18,
+                paddingVertical: 10,
+                paddingHorizontal: 8,
+                borderWidth: 0.75,
+                borderColor: 'rgba(255,255,255,0.08)',
+              }}>
+              {(['front', 'back'] as const).map((viewSide) => (
+                <View key={viewSide} style={{ alignItems: 'center', gap: 4 }}>
+                  <MuscleMapView
+                    gender={data.bodyDisplayPrefs.anatomyGender}
+                    side={viewSide}
+                    width={data.bodyDisplayPrefs.anatomyGender === 'female' ? 102 : 114}
+                    height={data.bodyDisplayPrefs.anatomyGender === 'female' ? 228 : 200}
+                    style={BODY_VIEW_STYLES.citronCadre}
+                    highlights={sessionMuscleHighlights}
+                    showSubGroups={data.bodyDisplayPrefs.showSubGroups}
+                  />
+                  <Text style={{ color: '#6C6C73', fontSize: 8.5, fontWeight: '800', letterSpacing: 1.5 }}>
+                    {viewSide.toUpperCase()}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Rank Promotions triggered by this workout */}
+          {sessionPromotions.length > 0 && (
+            <View
+              style={{
+                gap: 6,
+                backgroundColor: 'rgba(227,255,31,0.08)',
+                borderRadius: 16,
+                borderWidth: 0.75,
+                borderColor: 'rgba(227,255,31,0.35)',
+                padding: 10,
+              }}>
+              <View className="flex-row items-center gap-1.5">
+                <Award size={13} color="#E3FF1F" />
+                <Text className="text-[10.5px] font-bold uppercase tracking-wider text-[#E3FF1F]">
+                  Rank Promotions
+                </Text>
+              </View>
+              {sessionPromotions.map((rh) => (
+                <View key={rh.id} className="flex-row items-center justify-between">
+                  <View className="flex-row items-center gap-2">
+                    <RankEmblem
+                      kind={rh.entityType === 'tendon' ? 'tendon' : 'muscle'}
+                      tier={rh.newTier as MuscleRankTier | TendonMaterialTier}
+                      size={24}
+                    />
+                    <Text className="text-xs font-bold text-foreground">{rh.entityName}</Text>
+                  </View>
+                  <Text className="text-[11px] font-extrabold uppercase text-[#E3FF1F]">
+                    {rh.prevTier ? `${rh.prevTier} → ` : ''}{rh.newTier}
+                  </Text>
+                </View>
+              ))}
             </View>
           )}
 
@@ -302,6 +386,13 @@ export default function WorkoutReviewScreen() {
           </Button.Label>
         </Button>
       </ScrollView>
+
+      <RankUpCelebrationModal
+        visible={showPromoModal && sessionPromotions.length > 0}
+        promotion={sessionPromotions[0] ?? null}
+        paletteMode={data.bodyDisplayPrefs.rankPaletteMode}
+        onClose={() => setShowPromoModal(false)}
+      />
     </SafeAreaView>
   );
 }

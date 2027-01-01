@@ -1,7 +1,7 @@
-# System Architecture & Master Cause-Effect Map (v3.1 Reference)
+# System Architecture & Master Cause-Effect Map (v3.3 Reference)
 
-> **Purpose**: Living engineering blueprint connecting **every shipped feature** (`F1–F8`, `Q1–Q18`, Citron Cadre UI, 860-move RepDB library, Sculpted 4-View SVG Bodygraph, 3-Tab Measurements & Weight Hub) with exact module boundaries, Expo Router routes, SQLite transactions, and cache invalidation rules.
-> **Companions**: [PLAN.md](../../PLAN.md) · [NEXT_FEATURES_SPEC.md](../active/NEXT_FEATURES_SPEC.md) · [DATABASE_AND_MODELS.md](./DATABASE_AND_MODELS.md) · [CORE_SYSTEMS_RESEARCH.md](./CORE_SYSTEMS_RESEARCH.md) · [QOL_AUDIT_DONE.md](../archive/QOL_AUDIT_DONE.md)
+> **Purpose**: Living engineering blueprint connecting **every shipped feature** (`F1–F8`, `Q1–Q18`, Citron Cadre × Apple Fitness Award layer, 860-move RepDB library, `melihcolpan/MuscleMap` RN parity SDK, `muscleMapBridge.ts`, SQLite Schema v2 full sync, 15 metallic rank crests, Share Poster Studio, 3-Tab Measurements Hub) with exact module boundaries, Expo Router routes, SQLite transactions, and cache invalidation rules.
+> **Companions**: [PLAN.md](../../PLAN.md) · [DESIGN.md](../../DESIGN.md) (§8) · [NEXT_FEATURES_SPEC.md](../active/NEXT_FEATURES_SPEC.md) · [DATABASE_AND_MODELS.md](./DATABASE_AND_MODELS.md) · [CORE_SYSTEMS_RESEARCH.md](./CORE_SYSTEMS_RESEARCH.md) · [QOL_AUDIT_DONE.md](../archive/QOL_AUDIT_DONE.md)
 
 ---
 

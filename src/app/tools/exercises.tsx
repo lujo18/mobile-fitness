@@ -263,7 +263,12 @@ export default function ExerciseLibraryScreen() {
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
                   {rankSummary ? (
-                    <MuscleRankBadge tier={rankSummary.rank.tier} subTier={rankSummary.rank.subTier} compact />
+                    <MuscleRankBadge
+                      tier={rankSummary.rank.tier}
+                      subTier={rankSummary.rank.subTier}
+                      paletteMode={data.bodyDisplayPrefs.rankPaletteMode}
+                      compact
+                    />
                   ) : null}
                   {item.volumeMultiplier === 2 && (
                     <Text style={{ color: C.tertiary, fontSize: 10, fontWeight: '700' }}>2× Per-Hand</Text>

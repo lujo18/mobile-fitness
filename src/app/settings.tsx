@@ -721,6 +721,7 @@ export default function SettingsScreen() {
         <Text className="px-2 text-center text-[11px] leading-4 text-muted">
           Sinew provides training-load guidance only — not medical diagnosis or clinical advice. Consult a qualified clinician for acute injury or persistent pain.
           {'\n'}Exercise data &amp; illustrations by RepDB (repdb.co).
+          {'\n'}Anatomy SVG map by MuscleMap — © 2026 Melih Colpan (MIT).
         </Text>
       </ScrollView>
     </SafeAreaView>

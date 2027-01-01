@@ -1,7 +1,8 @@
-# Database, Domain Models & Technical Reference (v3.1)
+# Database, Domain Models & Technical Reference (v3.3 / Schema v2)
 
-> **Target Stack**: Expo SDK 58 + `expo-sqlite` (local-first, WAL mode, FK enforced) + TypeScript 6.0 (strict).
-> **Status**: Living Reference — implemented in `src/db/` and `src/types/domain.ts` (note: `exercises_v1.json` has been enriched to **860 exercises / 675 animated RepDB loops**). See [PLAN.md](../../PLAN.md) · [NEXT_FEATURES_SPEC.md](../active/NEXT_FEATURES_SPEC.md).
+> **Target Stack**: Expo SDK 58 + `expo-sqlite` (local-first, WAL mode, FK enforced, `PRAGMA user_version = 2`) + TypeScript 6.0 (strict).
+> **Status**: Living Reference — implemented in [schema.ts](../../src/db/schema.ts), [migrations.ts](../../src/db/migrations.ts), [repository.ts](../../src/db/repository.ts), and [domain.ts](../../src/types/domain.ts). (`exercises_v1.json` holds **860 exercises / 675 animated RepDB loops**.)
+> **Schema v2 Addendum (Shipped)**: Added 8 columns to `user_profile` (`display_name`, `primary_goal`, `days_per_week_goal`, `equipment_access`, `use_custom_keypad`, `high_contrast_digits`, `timer_sound_preset`, `metric_goals_json`), added 3 tables (`muscle_side_cache`, `rank_history`, `body_display_prefs`), and upgraded `syncNormalizedState()` to persist **all** FKs (`routine_id`, `plan_id`, `replaces_exercise_id`, `parent_set_id`, `trigger_session_id`) plus derived rank caches with dirty-digest guards.
 > **Design Goals**: Zero backend required for V1 (cloud-sync ready via UUIDs + `updated_at` + `deleted_at`), zero silent mutations, zero black-box math, immutable workout history, safe versioned updates to the system exercise catalog.
 
 ---

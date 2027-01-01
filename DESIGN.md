@@ -144,3 +144,48 @@ Principles: uppercase is reserved for names and titles — never body copy. Heav
 - Don't outline more than one card per screen in citron.
 - Don't use citron for body text or long labels; it is a signal, not a text colour.
 - Don't set uppercase copy longer than four words, or use system `List`/`Form` styling.
+
+---
+
+## 8. Extension: Gamified Ranks, Metallics & Activity Rings (`Citron Cadre × Apple Fitness`)
+
+To make progress feel tangible and rewarding without sacrificing gym-floor calm, Sinew uses a **two-layer visual contract**:
+
+1. **App Chrome (Pure Citron Cadre)** — Navigation, buttons, workout cards, timers, keypads, inputs, and tab bars remain strict `#0C0C0D` canvas + `#1B1B1D` / `#262629` graphite + **one `#E3FF1F` citron voltage** (`#0C0C0D` text on citron).
+2. **Gamified Data & Award Layer (Apple Fitness–Inspired)** — Used *only* on the **MuscleMap bodygraph**, **Rank/Tendon Badges**, **Concentric Telemetry Rings**, **Rank Promotion Cards**, and **Share Poster Studio**:
+   - **Smooth, vector-like metallics & vibrant dark-canvas gradients**: specular hairlines (`rgba(255,255,255,0.08)`), radial glow halos behind crests, and smooth multi-stop gradients (`expo-linear-gradient` / SVG `<LinearGradient>`).
+   - **Dual Switchable Palette Modes** (`body_display_prefs.rank_palette_mode`, default **`vivid`**):
+     - **`Vivid`** (default): distinct metallic tiers on `#0C0C0D` so every rank reads immediately from across a gym.
+     - **`Citron Mono`**: opt-in strict single-voltage graphite → white → `#E3FF1F` ramp preserving original Citron Cadre purity.
+
+### 8.1 Muscle Strength Tier Palette (9 Ranks — `Vivid` Mode)
+
+| Tier | Score | Accent (`fg`) | Surface (`bg`) | Border | Gradient (`from → to`) |
+| --- | --- | --- | --- | --- | --- |
+| **Wood** | 1–149 | `#C69C72` | `#241E19` | `#6F523A` | `#8C6342 → #523824` |
+| **Bronze** | 150–274 | `#E09A5C` | `#291D14` | `#9A602E` | `#C97D38 → #754116` |
+| **Silver** | 275–399 | `#D4DEE8` | `#1F2429` | `#7E8D9B` | `#AEB9C4 → #5A6775` |
+| **Gold** | 400–524 | `#F7D154` | `#2B2412` | `#BD9222` | `#F2C94C → #9E7311` |
+| **Platinum** | 525–649 | `#8CE8FF` | `#15252B` | `#3FA4BF` | `#A5F3FC → #2E7E96` |
+| **Diamond** | 650–749 | `#68A4FF` | `#161F34` | `#3D6BE0` | `#60A5FA → #254EDB` |
+| **Champion** | 750–839 | `#D094FF` | `#241831` | `#964BD6` | `#C084FC → #7E22CE` |
+| **Titan** | 840–919 | `#FF7B57` | `#2D1712` | `#D14828` | `#FF6B4A → #B91C1C` |
+| **Olympian** | 920–1000 | `#E3FF1F` | `#252B0F` | `#E3FF1F` | `#E3FF1F → #EAB308` |
+
+### 8.2 Tendon Durability Material Palette (6 Tiers — `Vivid` Mode)
+
+| Material | Score | Accent (`fg`) | Surface (`bg`) | Border | Gradient (`from → to`) |
+| --- | --- | --- | --- | --- | --- |
+| **Cord** | 1–199 | `#C4AE95` | `#221F1B` | `#73614F` | `#9C856C → #544537` |
+| **Cable** | 200–349 | `#CBD5E1` | `#1E2125` | `#64748B` | `#94A3B8 → #475569` |
+| **Kevlar** | 350–499 | `#FACC15` | `#272213` | `#A17C12` | `#EAB308 → #854D0E` |
+| **Carbon** | 500–699 | `#5EEAD4` | `#112524` | `#14B8A6` | `#2DD4BF → #0F766E` |
+| **Titanium** | 700–849 | `#93C5FD` | `#152236` | `#3B82F6` | `#60A5FA → #1D4ED8` |
+| **Adamant** | 850–1000 | `#E3FF1F` | `#24290F` | `#E3FF1F` | `#E3FF1F → #84CC16` |
+
+### 8.3 Emblem Assets, Rings & Rules
+- **15 Sculpted Metallic Crests** (`assets/ranks/muscle/*.jpg` shields + `assets/ranks/tendon/*.jpg` hexagons, `256×256`, registered in [rankAssets.tsx](./src/components/bodygraph/rankAssets.tsx)) — always clipped with `borderRadius = size * 0.28` on `#0C0C0D`.
+- **Concentric Telemetry Rings** (`ActivityRingCluster.tsx`) — three smooth round-cap gradient rings representing **Engine Avg** (blue gradient), **Chassis Avg** (citron-lime gradient), and **Fresh Groups** (teal gradient).
+- **Tendon Confidence Grammar** — never rely on color alone: `Estimated` = dashed border, `Calibrated` = solid secondary, `Verified` = solid citron, `Flagged` = dashed ember `#FF6B4A`.
+- **Guardrail**: Keep vivid chromatic hues *out* of form chrome, generic body copy, and primary CTAs — **citron still means *go***.
+

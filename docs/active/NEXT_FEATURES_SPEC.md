@@ -1,8 +1,8 @@
-# Next Features Specification (`v3.2` Roadmap)
+# Next Features Specification (`v3.2` Roadmap — Shipped; See `PLAN.md` for `v3.4` Brainstorm)
 
-> **Status**: **Sprints A–D Shipped in `src/` (`v3.2`)** — All items below (`P0-1..4`, `P1-A..D`, `P2-A/C`, `P2-B` PR toast, `P3-A..C`, `P4-A`, `P4-B` dirty-digest SQLite sync) are implemented and unit-tested (`22/22`). Only optional gesture drag-and-drop handles and full `sinewStore.tsx` slice-file splitting remain. See [PLAN.md](../../PLAN.md) and [NATIVE_AND_RELEASE.md](./NATIVE_AND_RELEASE.md).
-> **Design System**: Strictly follow [DESIGN.md](../../DESIGN.md) (**Citron Cadre** — `#0C0C0D` canvas, `#1B1B1D` surface, `#262629` raised, `#303034` hairline, `#E3FF1F` single citron voltage, `#0C0C0D` ink on citron).
-> **Engineering Rules**: Keep `src/engines/*` pure TypeScript (zero React/SQLite/implicit `Date.now()`). Preserve backward compatibility for stored JSON backups and normalized SQLite tables.
+> **Status**: **Shipped through `v3.3` in `src/`** — All `v3.2` sprints plus **`melihcolpan/MuscleMap` RN parity**, **SQLite Schema v2 full sync**, **Apple-Fitness metallic rank crests (`15` assets)**, **`ActivityRingCluster`**, **`Vivid ↔ Citron Mono` toggle**, and **Share Poster Studio** are implemented and unit-tested (`25/25`). See [PLAN.md](../../PLAN.md) and [NATIVE_AND_RELEASE.md](./NATIVE_AND_RELEASE.md).
+> **Design System**: Strictly follow [DESIGN.md](../../DESIGN.md) (**Citron Cadre** chrome + §8 **Apple Fitness–inspired** metallic rank/ring/award layer).
+> **Engineering Rules**: Keep `src/engines/*` pure TypeScript (zero React/SQLite/implicit `Date.now()`). Preserve backward compatibility for stored JSON backups and normalized SQLite v2 tables.
 
 ---
 

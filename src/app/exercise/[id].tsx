@@ -252,7 +252,11 @@ export default function ExerciseDetailScreen() {
               )}
             </View>
             {rankSummary && (
-              <MuscleRankBadge tier={rankSummary.rank.tier} subTier={rankSummary.rank.subTier} />
+              <MuscleRankBadge
+                tier={rankSummary.rank.tier}
+                subTier={rankSummary.rank.subTier}
+                paletteMode={data.bodyDisplayPrefs.rankPaletteMode}
+              />
             )}
           </View>
         </Card>
@@ -434,7 +438,11 @@ export default function ExerciseDetailScreen() {
                   </View>
                   {tw.note && <Text className="mt-0.5 text-xs text-muted">{tw.note}</Text>}
                   <View className="mt-2">
-                    <TendonMaterialBadge tier={tr.tier} confidence={st.confidence} />
+                    <TendonMaterialBadge
+                      tier={tr.tier}
+                      confidence={st.confidence}
+                      paletteMode={data.bodyDisplayPrefs.rankPaletteMode}
+                    />
                   </View>
                 </View>
               );

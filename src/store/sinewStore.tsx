@@ -24,6 +24,11 @@ import {
   toGrams,
 } from '@/engines/calc';
 import { diffSessionVsSnapshot, type ExerciseDiffItem } from '@/engines/diff';
+import {
+  computeMuscleSideCache,
+  detectRankPromotions,
+  findTopSideAsymmetry,
+} from '@/engines/muscleMapBridge';
 import { evaluateProgression } from '@/engines/progression';
 import { computeAreaRankBlend, scoreToTendonRank } from '@/engines/ranking';
 import { findNearestBodyweightG, recalculateSessionsAndTendons } from '@/engines/recalc';
@@ -48,6 +53,7 @@ import {
 } from '@/services/timerService';
 import type {
   BodyAreaId,
+  BodyDisplayPrefs,
   Equipment,
   EquipmentAccess,
   EquipmentProfile,
@@ -57,11 +63,13 @@ import type {
   LoggedSet,
   MissedDayPolicy,
   MuscleRankTier,
+  MuscleSideCacheRow,
   ProgressionParams,
   ProgressionPayload,
   ProgressionProposal,
   ProgressionRuntimeState,
   RankCurveSex,
+  RankHistoryEntry,
   RankResult,
   RoutineSnapshotExercise,
   RoutineTierLabel,
@@ -233,6 +241,8 @@ export interface PersistedState {
   bodyweightLogs: BodyweightEntry[];
   bodyMeasurements: BodyMeasurementEntry[];
   progressPhotos: ProgressPhoto[];
+  bodyDisplayPrefs: BodyDisplayPrefs;
+  rankHistory: RankHistoryEntry[];
   lastReviewSessionId: string | null;
   lastDiffBySession: Record<string, ExerciseDiffItem[]>;
 }
@@ -354,6 +364,17 @@ function createInitialPersistedState(): PersistedState {
     bodyweightLogs: [{ id: 'bw_init', weightG: toGrams(175, 'lb'), recordedAt: now }],
     bodyMeasurements: [],
     progressPhotos: [],
+    bodyDisplayPrefs: {
+      anatomyGender: 'male',
+      defaultLayer: 'muscles',
+      showSubGroups: false,
+      heatmapScaleId: 'citron',
+      rankPaletteMode: 'vivid',
+      shareShowTendons: true,
+      shareShowSubGroups: false,
+      updatedAt: now,
+    },
+    rankHistory: [],
     lastReviewSessionId: null,
     lastDiffBySession: {},
   };
@@ -385,6 +406,9 @@ interface SinewContextValue {
   currentBodyweightG: number;
   exerciseRanks: Map<string, ExerciseRankSummary>;
   areaRanks: Record<BodyAreaId, AreaRankSummary>;
+  muscleSideCache: MuscleSideCacheRow[];
+  topSideAsymmetry: ReturnType<typeof findTopSideAsymmetry>;
+  updateBodyDisplayPrefs: (patch: Partial<BodyDisplayPrefs>) => void;
   activePlan: SeedPlan | null;
   nextWorkoutRoutine: Routine | null;
   nextWorkoutReason: string;
@@ -531,6 +555,8 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
               starterBaselines: parsed.starterBaselines ?? [],
               bodyMeasurements: Array.isArray(parsed.bodyMeasurements) ? parsed.bodyMeasurements : [],
               progressPhotos: Array.isArray(parsed.progressPhotos) ? parsed.progressPhotos : [],
+              bodyDisplayPrefs: { ...prev.bodyDisplayPrefs, ...(parsed.bodyDisplayPrefs ?? {}) },
+              rankHistory: Array.isArray(parsed.rankHistory) ? parsed.rankHistory : [],
             }));
           }
         } catch {
@@ -545,7 +571,8 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Debounced persistence (250ms) keeps typing fast while staying crash-proof + syncs normalized SQLite tables on native
+  // Debounced JSON snapshot persistence (250ms) keeps typing fast while staying crash-proof.
+  // Full normalized SQLite v2 sync (with derived rank caches & muscle_side_cache) runs below.
   useEffect(() => {
     if (!loaded) return;
     const serialized = JSON.stringify(data);
@@ -554,7 +581,6 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
     saveTimerRef.current = setTimeout(() => {
       lastSavedRef.current = serialized;
       repoRef.current?.saveStateJson(serialized).catch(() => {});
-      repoRef.current?.syncNormalizedState?.(data).catch(() => {});
     }, 250);
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -679,6 +705,126 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
     }
     return out;
   }, [exerciseRanks, exerciseMap]);
+
+  const muscleSideCache = useMemo(() => {
+    const areaScores: Partial<Record<BodyAreaId, number>> = {};
+    for (const area of BODY_AREAS) {
+      areaScores[area.id] = areaRanks[area.id]?.rank.score1000 ?? 0;
+    }
+    return computeMuscleSideCache(data.sessions, exerciseMap, areaScores, data.tendonStates, Date.now());
+  }, [data.sessions, exerciseMap, areaRanks, data.tendonStates]);
+
+  const topSideAsymmetry = useMemo(
+    () => findTopSideAsymmetry(muscleSideCache),
+    [muscleSideCache]
+  );
+
+  const updateBodyDisplayPrefs = useCallback((patch: Partial<BodyDisplayPrefs>) => {
+    setData((prev) => ({
+      ...prev,
+      bodyDisplayPrefs: {
+        ...prev.bodyDisplayPrefs,
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      },
+    }));
+  }, []);
+
+  // Track rank promotions automatically when body areas, exercises, or tendons advance tier/sub-tier
+  useEffect(() => {
+    if (!loaded || data.sessions.length === 0) return;
+    const latestSessionId = data.sessions[0]?.id ?? null;
+    const nowIso = new Date().toISOString();
+
+    const prevBest = new Map<string, { entityType: 'exercise' | 'body_area' | 'tendon'; entityId: string; score1000: number; tier: string; subTier: 1 | 2 | 3 }>();
+    for (const rh of data.rankHistory) {
+      const key = `${rh.entityType}::${rh.entityId}`;
+      const existing = prevBest.get(key);
+      if (!existing || rh.newScore1000 > existing.score1000) {
+        prevBest.set(key, {
+          entityType: rh.entityType,
+          entityId: rh.entityId,
+          score1000: rh.newScore1000,
+          tier: rh.newTier,
+          subTier: rh.subTier,
+        });
+      }
+    }
+
+    const current: Array<{ entityType: 'exercise' | 'body_area' | 'tendon'; entityId: string; entityName: string; score1000: number; tier: string; subTier: 1 | 2 | 3 }> = [];
+    for (const area of BODY_AREAS) {
+      const ar = areaRanks[area.id];
+      if (!ar || ar.rank.score1000 <= 0) continue;
+      current.push({
+        entityType: 'body_area',
+        entityId: area.id,
+        entityName: area.label,
+        score1000: ar.rank.score1000,
+        tier: ar.rank.tier,
+        subTier: ar.rank.subTier,
+      });
+    }
+    for (const [exId, summary] of exerciseRanks.entries()) {
+      if (summary.rank.score1000 <= 0) continue;
+      current.push({
+        entityType: 'exercise',
+        entityId: exId,
+        entityName: exerciseMap.get(exId)?.name ?? exId,
+        score1000: summary.rank.score1000,
+        tier: summary.rank.tier,
+        subTier: summary.rank.subTier,
+      });
+    }
+    for (const ta of TENDON_ANCHORS) {
+      const st = data.tendonStates[ta.id];
+      if (!st) continue;
+      const tr = scoreToTendonRank(st.score);
+      current.push({
+        entityType: 'tendon',
+        entityId: ta.id,
+        entityName: ta.displayName,
+        score1000: st.score,
+        tier: tr.tier,
+        subTier: 1,
+      });
+    }
+
+    const promotions = detectRankPromotions({
+      previous: Array.from(prevBest.values()),
+      current,
+      triggerSessionId: latestSessionId,
+      nowIso,
+    });
+
+    if (promotions.length > 0) {
+      setData((prev) => ({
+        ...prev,
+        rankHistory: [...promotions, ...prev.rankHistory].slice(0, 200),
+      }));
+    }
+  }, [loaded, data.sessions.length, data.sessions, data.tendonStates, data.rankHistory, areaRanks, exerciseRanks, exerciseMap]);
+
+  // Full normalized SQLite v2 sync (native only — web uses AsyncStorage snapshot)
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!loaded || !repoRef.current?.syncNormalizedState) return;
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      repoRef.current
+        ?.syncNormalizedState?.({
+          ...data,
+          exerciseRanks: Array.from(exerciseRanks.values()),
+          areaRanks,
+          muscleSideCache,
+          rankHistory: data.rankHistory,
+          bodyDisplayPrefs: data.bodyDisplayPrefs,
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    };
+  }, [loaded, data, exerciseRanks, areaRanks, muscleSideCache]);
 
   const allPlans = useMemo(
     () => [...data.customPlans, ...SYSTEM_PLANS],
@@ -2658,6 +2804,8 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
           starterBaselines: Array.isArray(parsed.starterBaselines) ? parsed.starterBaselines : [],
           bodyMeasurements: Array.isArray(parsed.bodyMeasurements) ? parsed.bodyMeasurements : [],
           progressPhotos: Array.isArray(parsed.progressPhotos) ? parsed.progressPhotos : [],
+          bodyDisplayPrefs: { ...createInitialPersistedState().bodyDisplayPrefs, ...(parsed.bodyDisplayPrefs ?? {}) },
+          rankHistory: Array.isArray(parsed.rankHistory) ? parsed.rankHistory : [],
           activeSession: null,
         };
         setData(merged);
@@ -2690,6 +2838,9 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
       currentBodyweightG,
       exerciseRanks,
       areaRanks,
+      muscleSideCache,
+      topSideAsymmetry,
+      updateBodyDisplayPrefs,
       activePlan,
       nextWorkoutRoutine,
       nextWorkoutReason,
@@ -2764,7 +2915,8 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       loaded, storageBackend, data, allExercises, exerciseMap, allPlans, currentBodyweightG, exerciseRanks,
-      areaRanks, activePlan, nextWorkoutRoutine, nextWorkoutReason, dueMorningCheckTendons,
+      areaRanks, muscleSideCache, topSideAsymmetry, updateBodyDisplayPrefs,
+      activePlan, nextWorkoutRoutine, nextWorkoutReason, dueMorningCheckTendons,
       restTimer, restSecondsLeft, completeOnboarding, updateProfile, updateEquipmentProfile, logBodyweight,
       updateBodyweight, deleteBodyweight, logBodyMeasurement, updateBodyMeasurement, deleteBodyMeasurement,
       setMetricGoal, launchTendonArmor, enableManualDeloadWeek, dismissDeloadUntil,

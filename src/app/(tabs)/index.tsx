@@ -14,6 +14,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
 
 import { AcwrDot, TendonMaterialBadge } from '@/components/bodygraph/RankBadges';
+import { WeeklyRingsStrip } from '@/components/bodygraph/WeeklyRingsStrip';
 import { WeeklyVolumeBarChart } from '@/components/charts/SinewCharts';
 import {
   ArrowCircleButton,
@@ -31,6 +32,7 @@ import { scoreToTendonRank } from '@/engines/ranking';
 import { evaluateDeloadRecommendation, evaluateTendonWarning } from '@/engines/tendon';
 import { useSyncUniwindTheme } from '@/hooks/useAppTheme';
 import { useSinew } from '@/store/sinewStore';
+import { computeWeeklyRecap } from '@/store/slices/weeklyStats';
 import { CITRON_CADRE, splitTwoLines } from '@/theme/tokens';
 import type { Side } from '@/types/domain';
 
@@ -66,6 +68,16 @@ export default function TodayScreen() {
   );
 
   const weeklySeries = getWeeklyVolumeSeries();
+  const weeklyRecap = useMemo(
+    () =>
+      computeWeeklyRecap({
+        sessions: data.sessions,
+        tendonStates: data.tendonStates,
+        nowMs: Date.now(),
+        weekStartDay: data.profile.weekStartDay,
+      }),
+    [data.sessions, data.tendonStates, data.profile.weekStartDay]
+  );
   const unit = data.profile.preferredUnit;
   const pendingProps = data.proposals.filter((p) => p.status === 'pending');
   const activeRoutinesCount = useMemo(
@@ -231,8 +243,27 @@ export default function TodayScreen() {
           </View>
         </View>
 
-        {/* Week Strip */}
+        {/* Week Strip + 7-Day Activity Rings */}
         <CitronWeekStrip days={weekDays} />
+        <Pressable
+          onPress={() => router.push('/tools/awards')}
+          style={{
+            backgroundColor: C.surface,
+            borderRadius: 18,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            gap: 8,
+            borderWidth: 0.75,
+            borderColor: 'rgba(255,255,255,0.06)',
+          }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: C.tertiary, fontSize: 9.5, fontWeight: '800', letterSpacing: 1.2 }}>
+              ACTIVITY RINGS · {weeklyRecap.daysTrained}D TRAINED
+            </Text>
+            <Text style={{ color: C.citron, fontSize: 10, fontWeight: '800' }}>Awards →</Text>
+          </View>
+          <WeeklyRingsStrip days={weeklyRecap.dailyRings} paletteMode={data.bodyDisplayPrefs.rankPaletteMode} />
+        </Pressable>
 
         {/* Pending Progression Proposals Banner */}
         {pendingProps.length > 0 && data.lastReviewSessionId && (
@@ -643,7 +674,11 @@ export default function TodayScreen() {
                         {anchor.displayName}
                       </Text>
                       <View style={{ marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <TendonMaterialBadge tier={tr.tier} confidence={st.confidence} />
+                        <TendonMaterialBadge
+                          tier={tr.tier}
+                          confidence={st.confidence}
+                          paletteMode={data.bodyDisplayPrefs.rankPaletteMode}
+                        />
                         {(w.level === 'amber' || w.level === 'red') && (
                           <Pressable
                             onPress={(e) => {

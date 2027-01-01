@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Button, Card, Chip, Input } from 'heroui-native';
 import {
+  Award,
   BookmarkPlus,
   ChevronLeft,
   ChevronRight,
@@ -15,11 +16,13 @@ import {
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
 
+import { WeeklyRingsStrip } from '@/components/bodygraph/WeeklyRingsStrip';
 import { WeeklyVolumeBarChart } from '@/components/charts/SinewCharts';
-import { fromGrams, toGrams } from '@/engines/calc';
+import { formatWeight, fromGrams, toGrams } from '@/engines/calc';
 import { useSyncUniwindTheme } from '@/hooks/useAppTheme';
 import { buildWorkoutsCsv, exportTextFile } from '@/services/exportService';
 import { useSinew, type SessionExercise, type WorkoutSession } from '@/store/sinewStore';
+import { computeWeeklyRecap } from '@/store/slices/weeklyStats';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -169,15 +172,30 @@ export default function HistoryScreen() {
     ? ['M', 'T', 'W', 'T', 'F', 'S', 'S']
     : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
+  const weeklyRecap = useMemo(
+    () =>
+      computeWeeklyRecap({
+        sessions: data.sessions,
+        tendonStates: data.tendonStates,
+        nowMs: Date.now(),
+        weekStartDay: data.profile.weekStartDay,
+      }),
+    [data.sessions, data.tendonStates, data.profile.weekStartDay]
+  );
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tokens.background }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 16 }}>
-        <View className="flex-row items-center justify-between gap-2">
-          <View>
+        <View className="flex-row flex-wrap items-end justify-between gap-2.5">
+          <View style={{ minWidth: 140 }}>
             <Text className="text-xs font-bold uppercase tracking-widest text-muted">Logs & Exports</Text>
             <Text className="text-3xl font-extrabold tracking-tight text-foreground">PROGRESS</Text>
           </View>
-          <View className="flex-row gap-1.5">
+          <View className="flex-row flex-wrap items-center gap-1.5">
+            <Button size="sm" variant="secondary" onPress={() => router.push('/tools/awards')}>
+              <Award size={14} color="#E3FF1F" />
+              <Button.Label>Awards</Button.Label>
+            </Button>
             <Button size="sm" variant="secondary" onPress={() => router.push('/tools/import')}>
               <Upload size={14} color="#A9A9AF" />
               <Button.Label>Import</Button.Label>
@@ -188,6 +206,24 @@ export default function HistoryScreen() {
             </Button>
           </View>
         </View>
+
+        {/* Weekly Rings & Sunday Brief Recap Card */}
+        <Card className="gap-3 p-4">
+          <View className="flex-row items-center justify-between gap-2">
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text className="text-[10px] font-bold uppercase tracking-widest text-[#E3FF1F]">
+                Weekly Recap · {weeklyRecap.weekLabel}
+              </Text>
+              <Text className="text-sm font-extrabold text-foreground">
+                {weeklyRecap.daysTrained} day{weeklyRecap.daysTrained === 1 ? '' : 's'} trained · {weeklyRecap.totalPrs} PR{weeklyRecap.totalPrs === 1 ? '' : 's'}
+              </Text>
+            </View>
+            <Text style={{ flexShrink: 0 }} className="text-xs font-extrabold text-[#5EEAD4]">
+              {formatWeight(weeklyRecap.totalVolumeG, unit)}
+            </Text>
+          </View>
+          <WeeklyRingsStrip days={weeklyRecap.dailyRings} paletteMode={data.bodyDisplayPrefs.rankPaletteMode} />
+        </Card>
 
         {toast && (
           <Card className="border border-[#E3FF1F]/60 px-4 py-2.5">

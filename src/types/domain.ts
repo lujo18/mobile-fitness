@@ -404,3 +404,44 @@ export interface TendonRankResult {
   score1000: number;
   tier: TendonMaterialTier;
 }
+
+export type RankPaletteMode = 'vivid' | 'citron_mono';
+
+export interface BodyDisplayPrefs {
+  anatomyGender: 'male' | 'female';
+  defaultLayer: 'muscles' | 'freshness' | 'tendons';
+  showSubGroups: boolean;
+  heatmapScaleId: 'citron' | 'citronStepped' | 'workout' | 'thermal' | 'medical';
+  rankPaletteMode: RankPaletteMode;
+  shareShowTendons: boolean;
+  shareShowSubGroups: boolean;
+  updatedAt: string;
+}
+
+export interface MuscleSideCacheRow {
+  muscleSlug: string;
+  side: Side;
+  bodyAreaId: BodyAreaId | null;
+  recoveryPct: number; // 0..100
+  fatigueIntensity: number; // 0..1
+  volume7dG: number;
+  volume28dG: number;
+  score1000: number;
+  lastHitAt: string | null;
+  updatedAt: string;
+}
+
+export interface RankHistoryEntry {
+  id: string;
+  entityType: 'exercise' | 'body_area' | 'tendon';
+  entityId: string;
+  entityName: string;
+  prevScore1000: number | null;
+  newScore1000: number;
+  prevTier: string | null;
+  newTier: string;
+  subTier: 1 | 2 | 3;
+  triggerSessionId: string | null;
+  recordedAt: string;
+}
+

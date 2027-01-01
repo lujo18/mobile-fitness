@@ -2,7 +2,32 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { ANATOMY_FIGURES, ANATOMY_TENDON_NODES } from '../src/components/bodygraph/anatomyPaths.ts';
+import {
+  BODY_AREA_TO_MUSCLES,
+  MUSCLE_TO_BODY_AREA,
+  STRUCTURAL_SLUG_TO_TENDON,
+  getDefaultModeHost,
+  isAlwaysVisibleSubGroup,
+  isOverlayRegion,
+  slugToMuscle,
+} from '../src/components/bodygraph/musclemap/muscles.ts';
+import {
+  HEATMAP_SCALES,
+  SelectionHistory,
+  buildHeatmapHighlights,
+  sampleColorScale,
+} from '../src/components/bodygraph/musclemap/heatmap.ts';
+import { MUSCLEMAP_TENDON_ANCHORS } from '../src/components/bodygraph/musclemap/tendonAnchors.ts';
+import {
+  buildSessionMuscleIntensityMap,
+  computeMuscleSideCache,
+  computeSideAsymmetryList,
+  detectRankPromotions,
+  findTopSideAsymmetry,
+  inferExerciseMuscleSlugs,
+} from '../src/engines/muscleMapBridge.ts';
+import { buildAwardsCabinet } from '../src/store/slices/awardsSlice.ts';
+import { computeWeeklyRecap } from '../src/store/slices/weeklyStats.ts';
 import {
   computeBodyAreaAnalytics,
   computeRelativeSizeSeries,
@@ -721,32 +746,223 @@ describe('tendon history & auto-deload', () => {
   });
 });
 
-describe('anatomyPaths.ts integrity', () => {
-  it('validates all 4 SVG figures are closed symmetric paths with aligned tendon anchors', () => {
+describe('MuscleMap RN parity SDK integrity', () => {
+  it('validates all 4 imported MuscleMap figures, viewBoxes, slugs, and tendon anchors', () => {
     const exIds = new Set(JSON.parse(fs.readFileSync('src/db/seeds/exercises_v1.json', 'utf8')).map((e: any) => e.id));
-    for (const sex of ['male', 'female'] as const) {
-      for (const side of ['front', 'back'] as const) {
-        const fig = ANATOMY_FIGURES[sex][side];
-        assert.ok(fig.silhouette.startsWith('M ') && fig.silhouette.endsWith('Z'));
-        assert.ok(fig.head.startsWith('M ') && fig.head.endsWith('Z'));
-        assert.ok(fig.muscles.length >= 16);
-        assert.equal(fig.muscles.length % 2, 0, `${sex}/${side} should have symmetric L/R pairs`);
-        for (const m of fig.muscles) {
-          assert.ok(m.d.trim().endsWith('Z'), `Unclosed path: ${sex}/${side}/${m.part}`);
-        }
-        const nodes = ANATOMY_TENDON_NODES[sex][side];
-        assert.ok(nodes.length >= 6);
-        for (const n of nodes) {
-          assert.ok(n.x >= 0 && n.x <= 260 && n.y >= 0 && n.y <= 560);
+    const datasets = [
+      { sex: 'male' as const, side: 'front' as const, file: 'maleFront.json' },
+      { sex: 'male' as const, side: 'back' as const, file: 'maleBack.json' },
+      { sex: 'female' as const, side: 'front' as const, file: 'femaleFront.json' },
+      { sex: 'female' as const, side: 'back' as const, file: 'femaleBack.json' },
+    ];
+    const validTendons = new Set([
+      'shoulder_complex',
+      'elbow_anterior_flexor',
+      'elbow_posterior_extensor',
+      'wrist_grip',
+      'spine_core',
+      'hip_posterior',
+      'knee_patellar_quad',
+      'ankle_achilles',
+    ]);
+
+    for (const dsMeta of datasets) {
+      const ds = JSON.parse(
+        fs.readFileSync(`src/components/bodygraph/musclemap/data/${dsMeta.file}`, 'utf8')
+      );
+      assert.ok(ds.license.includes('MIT') && ds.license.includes('Melih Colpan'));
+      const vb = ds.viewBox;
+      assert.ok(vb.width > 0 && vb.height > 0);
+      assert.ok(ds.parts.length >= 20, `${dsMeta.file} should have >=20 parts`);
+      for (const part of ds.parts) {
+        const allPaths = [...part.common, ...part.left, ...part.right];
+        assert.ok(allPaths.length > 0, `${dsMeta.file}/${part.slug} has no paths`);
+        const muscle = slugToMuscle(part.slug);
+        if (muscle) {
+          assert.ok(
+            muscle in MUSCLE_TO_BODY_AREA,
+            `Unmapped MuscleMap slug: ${muscle}`
+          );
         }
       }
+
+      const nodes = MUSCLEMAP_TENDON_ANCHORS[dsMeta.sex][dsMeta.side];
+      assert.ok(nodes.length >= 6);
+      for (const n of nodes) {
+        assert.ok(validTendons.has(n.id), `Invalid tendon id: ${n.id}`);
+        assert.ok(
+          n.x >= vb.x && n.x <= vb.x + vb.width && n.y >= vb.y && n.y <= vb.y + vb.height,
+          `Tendon anchor ${n.id} (${n.x},${n.y}) outside ${dsMeta.file} viewBox`
+        );
+      }
     }
+
+    assert.equal(Object.keys(BODY_AREA_TO_MUSCLES).length, 11);
+    for (const tid of Object.values(STRUCTURAL_SLUG_TO_TENDON)) {
+      if (tid) assert.ok(validTendons.has(tid));
+    }
+
     assert.ok(exIds.has('sys_dead_hang'));
     assert.ok(exIds.has('sys_wall_sit_iso'));
     assert.ok(exIds.has('sys_seated_soleus_iso'));
   });
+
+  it('matches MuscleMap sub-group, overlay, heatmap, and undo/redo semantics', () => {
+    assert.equal(isAlwaysVisibleSubGroup('ankles'), true);
+    assert.equal(isAlwaysVisibleSubGroup('upper-chest'), false);
+    assert.equal(getDefaultModeHost('ankles'), 'feet');
+    assert.equal(getDefaultModeHost('rotator-cuff'), 'upper-back');
+    assert.equal(isOverlayRegion('rhomboids'), true);
+    assert.equal(isOverlayRegion('trapezius'), false);
+
+    // Heatmap color interpolation & threshold
+    assert.equal(sampleColorScale(HEATMAP_SCALES.citron, 0), '#585863');
+    assert.equal(sampleColorScale(HEATMAP_SCALES.citron, 1), '#E3FF1F');
+    const stepLow = sampleColorScale(HEATMAP_SCALES.citronStepped, 0.1);
+    const stepMid = sampleColorScale(HEATMAP_SCALES.citronStepped, 0.55);
+    assert.notEqual(stepLow, stepMid);
+
+    const hl = buildHeatmapHighlights(
+      [
+        { muscle: 'chest', intensity: 0.1 },
+        { muscle: 'biceps', intensity: 0.9 },
+      ],
+      { colorScale: HEATMAP_SCALES.citron, threshold: 0.25, isGradientFillEnabled: true }
+    );
+    assert.equal(hl.chest, undefined);
+    assert.equal(hl.biceps?.fill.kind, 'linearGradient');
+
+    // SelectionHistory undo/redo
+    const hist = new SelectionHistory(2);
+    hist.push(['chest']);
+    hist.push(['chest']); // duplicate ignored
+    assert.equal(hist.canUndo, true);
+    hist.push(['biceps', 'triceps']);
+    hist.push(['quadriceps']);
+    assert.deepEqual(hist.undo(), ['biceps', 'triceps']);
+    assert.deepEqual(hist.redo(), ['quadriceps']);
+  });
 });
 
+describe('muscleMapBridge.ts & rank crest assets', () => {
+  it('infers sub-groups, unilateral asymmetry, session heatmaps, and rank promotions accurately', () => {
+    const inclinePress: any = {
+      id: 'ex_incline',
+      name: 'Incline Dumbbell Press',
+      muscleWeights: [
+        { bodyAreaId: 'chest', weight: 1.0, isPrimary: true },
+        { bodyAreaId: 'shoulders', weight: 0.4, isPrimary: false },
+      ],
+      tendonWeights: [{ tendonId: 'shoulder_complex', weight: 0.6, sideSensitivity: 'symmetric' }],
+    };
+    const slugs = inferExerciseMuscleSlugs(inclinePress);
+    assert.ok(slugs.some((s) => s.slug === 'upper-chest' && s.weight === 1));
+    assert.ok(slugs.some((s) => s.slug === 'rotator-cuff'));
 
+    const exMap = new Map<string, any>([['ex_incline', inclinePress]]);
+    const nowMs = Date.parse('2026-12-31T18:00:00Z');
+    const ses: any = {
+      id: 'ses_1',
+      startedAt: '2026-12-31T17:00:00Z',
+      completedAt: '2026-12-31T17:45:00Z',
+      exercises: [
+        {
+          exerciseId: 'ex_incline',
+          sets: [
+            { isCompleted: true, setType: 'working', side: 'left', setVolumeG: 90000 },
+            { isCompleted: true, setType: 'working', side: 'right', setVolumeG: 60000 },
+          ],
+        },
+      ],
+    };
+
+    const sideCache = computeMuscleSideCache([ses], exMap, { chest: 500 }, {}, nowMs);
+    const chestL = sideCache.find((r) => r.muscleSlug === 'chest' && r.side === 'left');
+    const chestR = sideCache.find((r) => r.muscleSlug === 'chest' && r.side === 'right');
+    assert.ok(chestL && chestR && chestL.volume28dG > chestR.volume28dG);
+
+    const asym = findTopSideAsymmetry(sideCache);
+    assert.ok(asym && asym.dominant === 'left' && asym.deltaPct >= 30);
+
+    const sesMap = buildSessionMuscleIntensityMap(ses, exMap);
+    assert.equal(sesMap.chest, 1);
+    assert.ok((sesMap['upper-chest'] ?? 0) >= 0.9);
+
+    const promos = detectRankPromotions({
+      previous: [{ entityType: 'body_area', entityId: 'chest', score1000: 390, tier: 'silver', subTier: 3 }],
+      current: [{ entityType: 'body_area', entityId: 'chest', entityName: 'Chest', score1000: 425, tier: 'gold', subTier: 1 }],
+      triggerSessionId: 'ses_1',
+      nowIso: '2026-12-31T18:00:00Z',
+    });
+    assert.equal(promos.length, 1);
+    assert.equal(promos[0].prevTier, 'silver');
+    assert.equal(promos[0].newTier, 'gold');
+  });
+
+  it('verifies all 15 Apple-Fitness metallic rank crest image files exist and are non-empty', () => {
+    const muscles = ['wood', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'champion', 'titan', 'olympian'];
+    const tendons = ['cord', 'cable', 'kevlar', 'carbon', 'titanium', 'adamant'];
+    for (const m of muscles) {
+      const stat = fs.statSync(`assets/ranks/muscle/${m}.jpg`);
+      assert.ok(stat.size > 2000, `Muscle crest too small: ${m}.jpg`);
+    }
+    for (const t of tendons) {
+      const stat = fs.statSync(`assets/ranks/tendon/${t}.jpg`);
+      assert.ok(stat.size > 2000, `Tendon emblem too small: ${t}.jpg`);
+    }
+  });
+});
+
+describe('v3.4 awardsSlice, weeklyStats & asymmetry list', () => {
+  it('computes Awards Cabinet earned/locked counts, Weekly Rings 7-day strip, and catch-up exercises', () => {
+    const areaRanks: any = {
+      chest: { label: 'Chest', rank: { score1000: 540, tier: 'platinum' } },
+      back: { label: 'Back', rank: { score1000: 320, tier: 'silver' } },
+    };
+    const tendonStates: any = {
+      shoulder_complex: { score: 480, confidence: 'verified', cleanWeeksStreak: 2, acwr: 1.0, latestMorningPain: 1 },
+      elbow_anterior_flexor: { score: 360, confidence: 'estimated', cleanWeeksStreak: 1, acwr: 0.9, latestMorningPain: 0 },
+    };
+    const cabinet = buildAwardsCabinet({
+      areaRanks,
+      tendonStates,
+      rankHistory: [],
+      totalSessions: 4,
+      totalPrCount: 2,
+      maxAsymmetryPct: 8,
+    });
+    assert.equal(cabinet.muscleAwards.length, 9);
+    assert.equal(cabinet.tendonAwards.length, 6);
+    assert.equal(cabinet.bonusBadges.length, 5);
+    assert.ok(cabinet.muscleAwards.find((a) => a.tier === 'platinum')?.earned);
+    assert.ok(!cabinet.muscleAwards.find((a) => a.tier === 'olympian')?.earned);
+    assert.ok(cabinet.bonusBadges.find((b) => b.id === 'first_pr')?.earned);
+
+    const recap = computeWeeklyRecap({
+      sessions: [
+        {
+          workoutDate: '2026-12-31',
+          totalWorkingSets: 10,
+          totalVolumeG: 250000,
+          exercises: [{ sets: [{ isPrE1rm: true, isPrVolume: false }] }],
+        },
+      ],
+      tendonStates,
+      nowMs: Date.parse('2026-12-31T19:00:00Z'),
+      weekStartDay: 1,
+    });
+    assert.equal(recap.dailyRings.length, 7);
+    assert.equal(recap.daysTrained, 1);
+    assert.equal(recap.totalPrs, 1);
+
+    const list = computeSideAsymmetryList([
+      { muscleSlug: 'biceps', side: 'left', bodyAreaId: 'biceps', recoveryPct: 100, fatigueIntensity: 0, volume7dG: 40000, volume28dG: 80000, score1000: 400, lastHitAt: null, updatedAt: '' },
+      { muscleSlug: 'biceps', side: 'right', bodyAreaId: 'biceps', recoveryPct: 100, fatigueIntensity: 0, volume7dG: 20000, volume28dG: 50000, score1000: 400, lastHitAt: null, updatedAt: '' },
+    ]);
+    assert.equal(list.length, 1);
+    assert.equal(list[0].dominant, 'left');
+    assert.equal(list[0].suggestedExercise, 'Single-Arm Incline DB Curl');
+  });
+});
 
 
