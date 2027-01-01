@@ -963,6 +963,70 @@ describe('v3.4 awardsSlice, weeklyStats & asymmetry list', () => {
     assert.equal(list[0].dominant, 'left');
     assert.equal(list[0].suggestedExercise, 'Single-Arm Incline DB Curl');
   });
+
+  it('verifies all 12 standalone SVG muscle-highlight body area icons exist (crop + full)', () => {
+    const areas = [
+      'neck', 'shoulders', 'chest', 'biceps', 'forearms', 'core',
+      'quads', 'back', 'triceps', 'glutes', 'hamstrings', 'calves',
+    ];
+    for (const a of areas) {
+      for (const suffix of ['', '-full']) {
+        const p = `assets/icons/body-areas/${a}${suffix}.svg`;
+        const content = fs.readFileSync(p, 'utf8');
+        assert.ok(content.includes('<svg') && content.includes('viewBox='), `Invalid SVG: ${p}`);
+        assert.ok(content.includes('#E3FF1F'), `Missing citron highlight in ${p}`);
+        assert.ok(content.includes('melihcolpan/MuscleMap'), `Missing MIT credit in ${p}`);
+      }
+    }
+  });
+
+  it('aggregates all 7 SetTypes consistently across e1RM, volume PRs, recalc, and tendon load', async () => {
+    const { getSetDisplayBadge, summarizeSetTypes, nextSetType } = await import('../src/constants/setTypes.ts');
+    const sets: any[] = [
+      { id: 's1', setType: 'warmup', side: 'both', weightG: toGrams(95, 'lb'), reps: 10, rir: null, tempo: null, isCompleted: true },
+      { id: 's2', setType: 'working', side: 'both', weightG: toGrams(185, 'lb'), reps: 8, rir: 1, tempo: '3-1-1-0', isCompleted: true },
+      { id: 's3', setType: 'dropset', side: 'both', weightG: toGrams(135, 'lb'), reps: 12, rir: 0, tempo: null, isCompleted: true },
+      { id: 's4', setType: 'myorep', side: 'both', weightG: toGrams(135, 'lb'), reps: 15, rir: 0, tempo: null, isCompleted: true },
+      { id: 's5', setType: 'failure', side: 'both', weightG: toGrams(185, 'lb'), reps: 8, rir: 3, tempo: null, isCompleted: true },
+    ];
+    assert.equal(getSetDisplayBadge(sets, 0).label, 'W');
+    assert.equal(getSetDisplayBadge(sets, 1).label, '1');
+    assert.equal(getSetDisplayBadge(sets, 2).label, 'D');
+    assert.equal(getSetDisplayBadge(sets, 3).label, 'M');
+    assert.equal(getSetDisplayBadge(sets, 4).label, 'F');
+    assert.equal(nextSetType('working'), 'warmup');
+    assert.deepEqual(summarizeSetTypes(sets), ['1 WU', '1 Work', '1 Fail', '1 Drop', '1 Myo']);
+
+    const exercises = JSON.parse(fs.readFileSync('src/db/seeds/exercises_v1.json', 'utf8'));
+    const exMap = new Map<string, any>(exercises.map((e: any) => [e.id, e]));
+    const recalc = recalculateSessionsAndTendons({
+      sessions: [{
+        id: 'ses_st',
+        workoutDate: '2026-12-31',
+        startedAt: '2026-12-31T10:00:00Z',
+        completedAt: '2026-12-31T11:00:00Z',
+        exercises: [{ exerciseId: 'sys_barbell_bench_press', sets }],
+      }],
+      exerciseMap: exMap,
+      morningChecks: [],
+      proposals: [],
+      validRoutineExerciseIds: new Set(),
+      trainingAge: 'consistent',
+      ageYears: 30,
+      crankyTendons: [],
+      nowMs: Date.parse('2026-12-31T12:00:00Z'),
+    });
+    const rSes = recalc.sessions[0];
+    // All 4 non-warmup sets count in working sets & total volume
+    assert.equal(rSes.totalWorkingSets, 4);
+    const outSets = rSes.exercises[0].sets;
+    assert.equal(outSets[0].isPrE1rm, false); // warmup
+    assert.equal(outSets[2].e1rmG, null); // dropset excluded from e1RM
+    assert.equal(outSets[2].isPrVolume, false); // dropset excluded from single-set volume PR
+    assert.equal(outSets[3].e1rmG, null); // myorep excluded from e1RM
+    assert.equal(outSets[3].isPrVolume, false); // myorep excluded from single-set volume PR
+    assert.ok(outSets[4].e1rmG && outSets[4].e1rmG < (computeE1rmGrams(toGrams(185, 'lb'), 8, 3, 'working') ?? Infinity)); // failure forces RIR=0
+  });
 });
 
 

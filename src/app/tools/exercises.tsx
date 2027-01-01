@@ -5,6 +5,7 @@ import { FlatList, Linking, Pressable, SafeAreaView, ScrollView, Text, TextInput
 
 import { MuscleRankBadge } from '@/components/bodygraph/RankBadges';
 import { CitronEyebrow } from '@/components/citron/CitronPrimitives';
+import { BodyAreaMiniSvg } from '@/components/common/BodyAreaMiniSvg';
 import { ExerciseMediaPlayer } from '@/components/common/ExerciseMediaPlayer';
 import { BODY_AREAS, TENDON_ANCHORS } from '@/data/catalog';
 import { useSyncUniwindTheme } from '@/hooks/useAppTheme';
@@ -172,13 +173,24 @@ export default function ExerciseLibraryScreen() {
                 key={area.id}
                 onPress={() => setMuscleFilter(active && area.id !== 'all' ? 'all' : area.id)}
                 style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
                   backgroundColor: active ? C.citronWash : C.surface,
                   borderWidth: active ? 1 : 0,
                   borderColor: C.citron,
                   borderRadius: R.pill,
-                  paddingHorizontal: 11,
+                  paddingHorizontal: 10,
                   paddingVertical: 5,
                 }}>
+                {area.id !== 'all' && (
+                  <BodyAreaMiniSvg
+                    area={area.id}
+                    size={17}
+                    color={C.citron}
+                    gender={data.bodyDisplayPrefs.anatomyGender}
+                  />
+                )}
                 <Text style={{ color: active ? C.citron : C.secondary, fontSize: 11, fontWeight: '700' }}>
                   {area.label}
                 </Text>

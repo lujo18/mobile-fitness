@@ -1088,14 +1088,22 @@ export default function MeasurementsScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                   <View
                     style={{
-                      width: 38,
-                      height: 38,
+                      width: 44,
+                      height: 44,
                       borderRadius: 12,
-                      backgroundColor: C.citronWash,
+                      backgroundColor: '#151518',
+                      borderWidth: 1,
+                      borderColor: 'rgba(227,255,31,0.45)',
+                      overflow: 'hidden',
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}>
-                    <BodyAreaIcon areaId={selectedAreaMeta.id} size={19} color={C.citron} />
+                    <BodyAreaIcon
+                      areaId={selectedAreaMeta.id}
+                      size={36}
+                      color={C.citron}
+                      gender={data.profile.sex === 'female' ? 'female' : 'male'}
+                    />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.tertiary, fontSize: 10, fontWeight: '700', letterSpacing: 1.2 }}>
@@ -1222,17 +1230,21 @@ export default function MeasurementsScreen() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
                         <View
                           style={{
-                            width: 30,
-                            height: 30,
-                            borderRadius: 9,
-                            backgroundColor: isSelected ? C.citron : C.raised,
+                            width: 36,
+                            height: 36,
+                            borderRadius: 10,
+                            backgroundColor: isSelected ? '#151518' : C.raised,
+                            borderWidth: isSelected ? 1 : 0.5,
+                            borderColor: isSelected ? C.citron : C.hairline,
+                            overflow: 'hidden',
                             alignItems: 'center',
                             justifyContent: 'center',
                           }}>
                           <BodyAreaIcon
                             areaId={meta.id}
-                            size={15}
-                            color={isSelected ? C.onCitron : C.citron}
+                            size={30}
+                            color={C.citron}
+                            gender={data.profile.sex === 'female' ? 'female' : 'male'}
                           />
                         </View>
                         <View>

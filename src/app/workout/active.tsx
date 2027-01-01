@@ -11,6 +11,8 @@ import {
   Flame,
   Gauge,
   Keyboard,
+  Link2,
+  MoreHorizontal,
   Pause,
   Pin,
   Play,
@@ -30,13 +32,14 @@ import { UndoSnackbar } from '@/components/common/UndoSnackbar';
 import { ExercisePickerModal } from '@/components/logger/ExercisePickerModal';
 import { GymNumericKeypad, type KeypadTarget } from '@/components/logger/GymNumericKeypad';
 import { PlateCalcModal } from '@/components/logger/PlateCalcModal';
+import { getSetDisplayBadge, SET_TYPE_MAP, SET_TYPES } from '@/constants/setTypes';
 import { TENDON_MAP } from '@/data/catalog';
-import { computeE1rmGrams, fromGrams, toGrams } from '@/engines/calc';
+import { computeE1rmGrams, formatWeight, fromGrams, toGrams } from '@/engines/calc';
 import { evaluateTendonWarning } from '@/engines/tendon';
 import { useSyncUniwindTheme } from '@/hooks/useAppTheme';
 import { triggerCueHaptic } from '@/services/timerService';
 import { useSinew } from '@/store/sinewStore';
-import type { Exercise, LoggedSet, Side } from '@/types/domain';
+import type { Exercise, LoggedSet, SetType, Side } from '@/types/domain';
 
 function KeepAwakeGuard() {
   useKeepAwake();
@@ -60,6 +63,11 @@ export default function ActiveWorkoutScreen() {
     addExerciseToActive,
     addMultipleExercisesToActive,
     reorderActiveExercise,
+    toggleActiveSupersetLink,
+    duplicateExerciseInActive,
+    removeExerciseFromActive,
+    fillDownActiveSet,
+    updateActiveSessionMeta,
     swapExerciseInActive,
     addSetToActive,
     applyWarmupsToActive,
@@ -89,6 +97,11 @@ export default function ActiveWorkoutScreen() {
   const [keypadTarget, setKeypadTarget] = useState<KeypadTarget | null>(null);
   const [demoExercise, setDemoExercise] = useState<Exercise | null>(null);
   const [livePrToast, setLivePrToast] = useState<string | null>(null);
+  const [setTypePicker, setSetTypePicker] = useState<{ seId: string; setId: string; current: SetType } | null>(null);
+  const [menuSeId, setMenuSeId] = useState<string | null>(null);
+  const [metaModalOpen, setMetaModalOpen] = useState(false);
+  const [metaNameDraft, setMetaNameDraft] = useState('');
+  const [metaNotesDraft, setMetaNotesDraft] = useState('');
 
   // Inline isometric hold countdown timer (for timed tendon holds)
   const [holdTimer, setHoldTimer] = useState<{
@@ -230,25 +243,37 @@ export default function ActiveWorkoutScreen() {
 
   const applyKeypadValue = (nextStr: string) => {
     if (!keypadTarget) return;
-    setKeypadTarget({ ...keypadTarget, value: nextStr });
     const n = Number(nextStr);
     const se = session.exercises.find((e) => e.id === keypadTarget.sessionExerciseId);
     const ex = se ? exerciseMap.get(se.exerciseId) : null;
+    const st = se?.sets.find((s) => s.id === keypadTarget.setId);
     const unit = (ex && data.exercisePrefs[ex.id]?.unitOverride) ?? unitDefault;
+    let nextLiveLabel: string | null = null;
     if (keypadTarget.field === 'weight') {
+      const nextWeightG = nextStr === '' ? null : Number.isFinite(n) && n >= 0 ? toGrams(n, unit) : null;
       updateActiveSet(keypadTarget.sessionExerciseId, keypadTarget.setId, {
-        weightG: nextStr === '' ? null : Number.isFinite(n) && n >= 0 ? toGrams(n, unit) : null,
+        weightG: nextWeightG,
         entryUnit: unit,
       });
+      if (nextWeightG && st?.reps) {
+        const est = computeE1rmGrams(nextWeightG, st.reps, st.rir, st.setType);
+        if (est) nextLiveLabel = `≈ ${Math.round(fromGrams(est, unit, 0))} ${unit} e1RM`;
+      }
     } else if (keypadTarget.field === 'reps') {
+      const nextReps = nextStr === '' ? null : Number.isFinite(n) ? Math.max(0, Math.round(n)) : null;
       updateActiveSet(keypadTarget.sessionExerciseId, keypadTarget.setId, {
-        reps: nextStr === '' ? null : Number.isFinite(n) ? Math.max(0, Math.round(n)) : null,
+        reps: nextReps,
       });
+      if (st?.weightG && nextReps) {
+        const est = computeE1rmGrams(st.weightG, nextReps, st.rir, st.setType);
+        if (est) nextLiveLabel = `≈ ${Math.round(fromGrams(est, unit, 0))} ${unit} e1RM`;
+      }
     } else {
       updateActiveSet(keypadTarget.sessionExerciseId, keypadTarget.setId, {
         durationSec: nextStr === '' ? null : Number.isFinite(n) ? Math.max(0, Math.round(n)) : null,
       });
     }
+    setKeypadTarget({ ...keypadTarget, value: nextStr, liveE1rmLabel: nextLiveLabel });
   };
 
   const handleKeypadStep = (delta: number) => {
@@ -314,15 +339,29 @@ export default function ActiveWorkoutScreen() {
         <Pressable onPress={() => router.back()} className="rounded-lg bg-surface-secondary px-2.5 py-1.5">
           <Text className="text-xs font-bold text-muted">Min</Text>
         </Pressable>
-        <View className="flex-1 px-2">
+        <Pressable
+          className="flex-1 px-2"
+          onPress={() => {
+            setMetaNameDraft(session.name);
+            setMetaNotesDraft(session.notes ?? '');
+            setMetaModalOpen(true);
+          }}>
           <Text className="text-center text-sm font-extrabold text-foreground" numberOfLines={1}>
-            {session.name}
+            {session.name} ✎
           </Text>
-          <Text className="text-center text-[11px] text-muted">
-            {session.exercises.reduce((a, e) => a + e.sets.filter((s) => s.isCompleted).length, 0)} sets done
+          <Text className="text-center text-[11px] text-muted" numberOfLines={1}>
+            {session.exercises.reduce((a, e) => a + e.sets.filter((s) => s.isCompleted && s.setType !== 'warmup').length, 0)} work sets
+            {' · '}
+            {formatWeight(
+              session.exercises.reduce(
+                (a, e) => a + e.sets.filter((s) => s.isCompleted && s.setType !== 'warmup').reduce((sv, s) => sv + s.setVolumeG, 0),
+                0
+              ),
+              unitDefault
+            )}
             {session.isPaused ? ' · Paused' : ''}
           </Text>
-        </View>
+        </Pressable>
         <View className="flex-row items-center gap-1.5">
           <Pressable
             onPress={() => {
@@ -542,37 +581,33 @@ export default function ActiveWorkoutScreen() {
                   <Pressable
                     disabled={exIdx === 0}
                     onPress={() => reorderActiveExercise(se.id, 'up')}
+                    accessibilityLabel="Move exercise up"
                     className="rounded-lg bg-surface-secondary p-1.5">
                     <ArrowUp size={13} color={exIdx === 0 ? '#505056' : tokens.muted} />
                   </Pressable>
                   <Pressable
                     disabled={exIdx === session.exercises.length - 1}
                     onPress={() => reorderActiveExercise(se.id, 'down')}
+                    accessibilityLabel="Move exercise down"
                     className="rounded-lg bg-surface-secondary p-1.5">
                     <ArrowDown size={13} color={exIdx === session.exercises.length - 1 ? '#505056' : tokens.muted} />
                   </Pressable>
-                  <Pressable
-                    onPress={() => {
-                      setEditingNoteExId(ex.id);
-                      setNoteDraft(prefs?.pinnedNote ?? '');
-                    }}
-                    className="rounded-lg bg-surface-secondary p-1.5">
-                    <Pin size={13} color={prefs?.pinnedNote ? '#E3FF1F' : tokens.muted} />
-                  </Pressable>
-                  {!isTimed && ex.equipment === 'barbell' && (
+                  {exIdx < session.exercises.length - 1 || se.supersetGroupId ? (
                     <Pressable
-                      onPress={() => setPlateTarget({ weightG: firstWorkingWeight, barWeightG: ex.defaultBarWeightG })}
-                      className="rounded-lg bg-surface-secondary p-1.5">
-                      <Calculator size={13} color="#E3FF1F" />
+                      onPress={() => toggleActiveSupersetLink(se.id)}
+                      accessibilityLabel="Link or unlink superset"
+                      className="rounded-lg p-1.5"
+                      style={{
+                        backgroundColor: se.supersetGroupId ? 'rgba(227,255,31,0.16)' : tokens.surfaceAlt,
+                      }}>
+                      <Link2 size={13} color={se.supersetGroupId ? '#E3FF1F' : tokens.muted} />
                     </Pressable>
-                  )}
+                  ) : null}
                   <Pressable
-                    onPress={() => {
-                      setSwapTarget(se.id);
-                      setPickerOpen(true);
-                    }}
+                    onPress={() => setMenuSeId(se.id)}
+                    accessibilityLabel="More exercise options"
                     className="rounded-lg bg-surface-secondary p-1.5">
-                    <ArrowLeftRight size={13} color={tokens.muted} />
+                    <MoreHorizontal size={14} color={tokens.icon} />
                   </Pressable>
                 </View>
               </View>
@@ -635,10 +670,10 @@ export default function ActiveWorkoutScreen() {
 
               {/* Set Rows */}
               <View className="gap-1.5">
-                {se.sets.map((s) => {
+                {se.sets.map((s, sIdx) => {
                   const weightDisplay = s.weightG ? String(fromGrams(s.weightG, unit, 1)) : '';
                   const nextSide: Side = s.side === 'both' ? 'left' : s.side === 'left' ? 'right' : 'both';
-                  const prevMatch = prevSets[s.setIndex];
+                  const prevMatch = prevSets[sIdx] ?? prevSets[s.setIndex];
                   const prevLabel = prevMatch
                     ? isTimed
                       ? `${prevMatch.durationSec ?? 0}s`
@@ -647,6 +682,11 @@ export default function ActiveWorkoutScreen() {
                   const isFeelOpen = expandedFeelSetId === s.id;
                   const feelHasData = s.rir !== null || s.rpe !== null || s.painScore !== null;
                   const isThisHold = holdTimer?.setId === s.id;
+                  const badge = getSetDisplayBadge(se.sets, sIdx);
+                  const liveE1rm =
+                    !isTimed && s.weightG && s.reps
+                      ? computeE1rmGrams(s.weightG, s.reps, s.rir, s.setType)
+                      : null;
 
                   return (
                     <View
@@ -661,25 +701,44 @@ export default function ActiveWorkoutScreen() {
                       }`}>
                       <View className="flex-row items-center gap-1">
                         <Pressable
-                          onPress={() => setExpandedFeelSetId(isFeelOpen ? null : s.id)}
-                          className="h-9 w-6 items-center justify-center">
-                          <Text
-                            className={`text-xs font-bold ${
-                              s.setType === 'warmup'
-                                ? 'text-[#E3FF1F]'
-                                : feelHasData
-                                  ? 'text-[#E3FF1F]'
-                                  : 'text-foreground'
-                            }`}>
-                            {s.setType === 'warmup' ? 'W' : s.setIndex + 1}
+                          onPress={() => setSetTypePicker({ seId: se.id, setId: s.id, current: s.setType })}
+                          onLongPress={() => setExpandedFeelSetId(isFeelOpen ? null : s.id)}
+                          accessibilityLabel="Change set type"
+                          style={{
+                            backgroundColor: badge.bg,
+                            borderWidth: feelHasData ? 1 : 0,
+                            borderColor: '#E3FF1F',
+                          }}
+                          className="h-9 w-7 items-center justify-center rounded-lg">
+                          <Text style={{ color: badge.color, fontSize: 11.5, fontWeight: '900' }}>
+                            {badge.label}
                           </Text>
                         </Pressable>
 
-                        <View className="w-14 items-center justify-center">
+                        <Pressable
+                          disabled={!prevMatch}
+                          onPress={() => {
+                            if (!prevMatch) return;
+                            if (isTimed) {
+                              updateActiveSet(se.id, s.id, { durationSec: prevMatch.durationSec ?? 35 });
+                            } else {
+                              updateActiveSet(se.id, s.id, {
+                                weightG: prevMatch.weightG,
+                                reps: prevMatch.reps,
+                                entryUnit: unit,
+                              });
+                            }
+                          }}
+                          className="w-14 items-center justify-center rounded-lg py-1">
                           <Text className="text-center text-[10px] text-muted" numberOfLines={1}>
                             {prevLabel}
                           </Text>
-                        </View>
+                          {liveE1rm && s.setType !== 'warmup' && (
+                            <Text className="text-[8.5px] font-bold text-[#E3FF1F]/70" numberOfLines={1}>
+                              ~{Math.round(fromGrams(liveE1rm, unit, 0))}
+                            </Text>
+                          )}
+                        </Pressable>
 
                         {isTimed ? (
                           <View className="min-w-0 flex-1 flex-row items-center gap-1">
@@ -697,6 +756,8 @@ export default function ActiveWorkoutScreen() {
                                       value: s.durationSec ? String(s.durationSec) : '',
                                       rir: s.rir,
                                       pain: s.painScore,
+                                      setType: s.setType,
+                                      prevHint: prevMatch ? prevLabel : null,
                                     })
                                   }
                                   className={`h-9 items-center justify-center rounded-lg border px-1 ${
@@ -767,6 +828,9 @@ export default function ActiveWorkoutScreen() {
                                       value: weightDisplay,
                                       rir: s.rir,
                                       pain: s.painScore,
+                                      setType: s.setType,
+                                      prevHint: prevMatch ? prevLabel : null,
+                                      liveE1rmLabel: liveE1rm ? `≈ ${Math.round(fromGrams(liveE1rm, unit, 0))} ${unit} e1RM` : null,
                                     })
                                   }
                                   className={`h-9 items-center justify-center rounded-lg border px-1 ${
@@ -812,6 +876,9 @@ export default function ActiveWorkoutScreen() {
                                       value: s.reps ? String(s.reps) : '',
                                       rir: s.rir,
                                       pain: s.painScore,
+                                      setType: s.setType,
+                                      prevHint: prevMatch ? prevLabel : null,
+                                      liveE1rmLabel: liveE1rm ? `≈ ${Math.round(fromGrams(liveE1rm, unit, 0))} ${unit} e1RM` : null,
                                     })
                                   }
                                   className={`h-9 items-center justify-center rounded-lg border px-1 ${
@@ -1122,6 +1189,30 @@ export default function ActiveWorkoutScreen() {
             updateActiveSet(keypadTarget.sessionExerciseId, keypadTarget.setId, { painScore: pain });
             setKeypadTarget({ ...keypadTarget, pain });
           }}
+          onSetTypeChange={(nextType) => {
+            updateActiveSet(keypadTarget.sessionExerciseId, keypadTarget.setId, { setType: nextType });
+            setKeypadTarget({ ...keypadTarget, setType: nextType });
+          }}
+          onCopyPrev={() => {
+            const se = session.exercises.find((e) => e.id === keypadTarget.sessionExerciseId);
+            if (!se) return;
+            const sIdx = se.sets.findIndex((s) => s.id === keypadTarget.setId);
+            const prevSets = getLastPerformanceForExercise(se.exerciseId);
+            const prevMatch = prevSets[sIdx];
+            if (!prevMatch) return;
+            const ex = exerciseMap.get(se.exerciseId);
+            const u = (ex && data.exercisePrefs[ex.id]?.unitOverride) ?? unitDefault;
+            if (keypadTarget.field === 'duration') {
+              applyKeypadValue(String(prevMatch.durationSec ?? 35));
+            } else if (keypadTarget.field === 'reps') {
+              applyKeypadValue(String(prevMatch.reps ?? 0));
+            } else {
+              applyKeypadValue(String(fromGrams(prevMatch.weightG ?? 0, u, 1)));
+            }
+          }}
+          onFillDown={() => {
+            fillDownActiveSet(keypadTarget.sessionExerciseId, keypadTarget.setId, keypadTarget.field);
+          }}
           onOpenWarmup={() => {
             const se = session.exercises.find((e) => e.id === keypadTarget.sessionExerciseId);
             if (!se) return;
@@ -1145,6 +1236,284 @@ export default function ActiveWorkoutScreen() {
           onClose={() => setKeypadTarget(null)}
         />
       )}
+
+      {/* Set Type Picker Sheet (Warm-Up, Normal, Drop Set, Myo-Rep, Failure, AMRAP, Iso Hold) */}
+      <Modal
+        visible={Boolean(setTypePicker)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSetTypePicker(null)}>
+        <SafeAreaView className="flex-1 justify-end bg-black/70">
+          <Card className="mx-3 mb-4 gap-2.5 rounded-3xl border border-[#303034] p-5">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-base font-extrabold text-foreground">Set Type</Text>
+              <Pressable onPress={() => setSetTypePicker(null)} className="rounded-full bg-surface-secondary p-1.5">
+                <X size={15} color={tokens.muted} />
+              </Pressable>
+            </View>
+            {SET_TYPES.map((stMeta) => {
+              const active = setTypePicker?.current === stMeta.id;
+              return (
+                <Pressable
+                  key={stMeta.id}
+                  onPress={() => {
+                    if (setTypePicker) {
+                      updateActiveSet(setTypePicker.seId, setTypePicker.setId, { setType: stMeta.id });
+                    }
+                    setSetTypePicker(null);
+                  }}
+                  style={{
+                    backgroundColor: active ? stMeta.bg : '#1B1B1F',
+                    borderRadius: 14,
+                    borderWidth: active ? 1.25 : 0.75,
+                    borderColor: active ? stMeta.color : '#2D2D33',
+                    padding: 11,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 11,
+                  }}>
+                  <View
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 8,
+                      backgroundColor: stMeta.bg,
+                      borderWidth: 0.75,
+                      borderColor: stMeta.color,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    <Text style={{ color: stMeta.color, fontSize: 13, fontWeight: '900' }}>{stMeta.short}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ color: active ? stMeta.color : '#F2F2F4', fontSize: 13.5, fontWeight: '800' }}>
+                      {stMeta.label}
+                    </Text>
+                    <Text style={{ color: '#A9A9AF', fontSize: 11 }}>{stMeta.desc}</Text>
+                  </View>
+                  {active && <Check size={16} color={stMeta.color} strokeWidth={3} />}
+                </Pressable>
+              );
+            })}
+            {setTypePicker && (
+              <View className="mt-1 flex-row gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  onPress={() => {
+                    setExpandedFeelSetId(setTypePicker.setId);
+                    setSetTypePicker(null);
+                  }}>
+                  <Gauge size={13} color="#E3FF1F" />
+                  <Button.Label>RIR / RPE / Pain</Button.Label>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger-soft"
+                  onPress={() => {
+                    handleDeleteSet(setTypePicker.seId, setTypePicker.setId, 'set');
+                    setSetTypePicker(null);
+                  }}>
+                  <Trash2 size={13} color="#A9A9AF" />
+                  <Button.Label>Delete</Button.Label>
+                </Button>
+              </View>
+            )}
+          </Card>
+        </SafeAreaView>
+      </Modal>
+
+      {/* Exercise Actions Sheet (Grouping, Duplicate, Swap, Fill Down, Unit, Note, Remove) */}
+      <Modal
+        visible={Boolean(menuSeId)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuSeId(null)}>
+        <SafeAreaView className="flex-1 justify-end bg-black/70">
+          {(() => {
+            const targetSe = session.exercises.find((e) => e.id === menuSeId);
+            const targetEx = targetSe ? exerciseMap.get(targetSe.exerciseId) : null;
+            if (!targetSe || !targetEx) return null;
+            const targetIdx = session.exercises.findIndex((e) => e.id === menuSeId);
+            const curUnit = data.exercisePrefs[targetEx.id]?.unitOverride ?? unitDefault;
+            const firstSet = targetSe.sets[0];
+            const firstWork = targetSe.sets.find((st) => st.setType !== 'warmup' && st.weightG && st.weightG > 0);
+            const nextUnit = curUnit === 'lb' ? 'kg' : 'lb';
+
+            const menuItem = (label: string, sub: string, icon: React.ReactNode, onPress: () => void, danger = false) => (
+              <Pressable
+                key={label}
+                onPress={() => {
+                  setMenuSeId(null);
+                  onPress();
+                }}
+                style={{
+                  backgroundColor: '#1B1B1F',
+                  borderRadius: 13,
+                  borderWidth: 0.75,
+                  borderColor: danger ? 'rgba(255,107,74,0.35)' : '#2C2C32',
+                  paddingHorizontal: 13,
+                  paddingVertical: 11,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 11,
+                }}>
+                {icon}
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: danger ? '#FF7B57' : '#F2F2F4', fontSize: 13.5, fontWeight: '800' }}>{label}</Text>
+                  <Text style={{ color: '#A9A9AF', fontSize: 11 }}>{sub}</Text>
+                </View>
+              </Pressable>
+            );
+
+            return (
+              <Card className="mx-3 mb-4 max-h-[82%] gap-2 rounded-3xl border border-[#303034] p-5">
+                <ScrollView contentContainerStyle={{ gap: 8 }}>
+                  <View className="flex-row items-center justify-between pb-1">
+                    <Text className="flex-1 text-base font-extrabold text-foreground" numberOfLines={1}>
+                      {targetEx.name}
+                    </Text>
+                    <Pressable onPress={() => setMenuSeId(null)} className="rounded-full bg-surface-secondary p-1.5">
+                      <X size={15} color={tokens.muted} />
+                    </Pressable>
+                  </View>
+
+                  {menuItem(
+                    targetSe.supersetGroupId ? 'Unlink / Toggle Superset' : 'Link w/ Next (Superset / Circuit)',
+                    'Auto-scrolls between linked moves after each set',
+                    <Link2 size={16} color="#E3FF1F" />,
+                    () => toggleActiveSupersetLink(targetSe.id)
+                  )}
+                  {menuItem(
+                    'Add Drop Set / Myo-Rep',
+                    'Quickly append a high-fatigue intensity set',
+                    <Plus size={16} color="#FF7B57" />,
+                    () => addSetToActive(targetSe.id, 'dropset', 'both')
+                  )}
+                  {firstSet &&
+                    menuItem(
+                      'Fill Top Weight Down',
+                      'Copy first working weight to uncompleted sets',
+                      <Copy size={16} color="#E3FF1F" />,
+                      () => fillDownActiveSet(targetSe.id, (firstWork ?? firstSet).id, 'weight')
+                    )}
+                  {menuItem(
+                    'Duplicate Exercise',
+                    'Clone all rows below this card',
+                    <Copy size={16} color={tokens.muted} />,
+                    () => duplicateExerciseInActive(targetSe.id)
+                  )}
+                  {menuItem(
+                    'Swap Exercise',
+                    'Today only or update routine template',
+                    <ArrowLeftRight size={16} color={tokens.muted} />,
+                    () => {
+                      setSwapTarget(targetSe.id);
+                      setPickerOpen(true);
+                    }
+                  )}
+                  {menuItem(
+                    `Switch Unit to ${nextUnit.toUpperCase()}`,
+                    `Currently ${curUnit.toUpperCase()} for this exercise`,
+                    <Gauge size={16} color="#5EEAD4" />,
+                    () => setExercisePref(targetEx.id, { unitOverride: nextUnit })
+                  )}
+                  {menuItem(
+                    'Pinned Cue Note',
+                    data.exercisePrefs[targetEx.id]?.pinnedNote || 'Seat height, grip cue, etc.',
+                    <Pin size={16} color="#E3FF1F" />,
+                    () => {
+                      setEditingNoteExId(targetEx.id);
+                      setNoteDraft(data.exercisePrefs[targetEx.id]?.pinnedNote ?? '');
+                    }
+                  )}
+                  {targetEx.loadMode !== 'timed' && targetEx.equipment === 'barbell' &&
+                    menuItem(
+                      'Plate Calculator',
+                      'Visual plates per side for working load',
+                      <Calculator size={16} color="#E3FF1F" />,
+                      () =>
+                        setPlateTarget({
+                          weightG: firstWork?.weightG ?? toGrams(curUnit === 'lb' ? 135 : 60, curUnit),
+                          barWeightG: targetEx.defaultBarWeightG,
+                        })
+                    )}
+                  {targetIdx > 0 &&
+                    menuItem(
+                      'Move Up',
+                      'Reorder earlier in workout',
+                      <ArrowUp size={16} color={tokens.muted} />,
+                      () => reorderActiveExercise(targetSe.id, 'up')
+                    )}
+                  {targetIdx < session.exercises.length - 1 &&
+                    menuItem(
+                      'Move Down',
+                      'Reorder later in workout',
+                      <ArrowDown size={16} color={tokens.muted} />,
+                      () => reorderActiveExercise(targetSe.id, 'down')
+                    )}
+                  {menuItem(
+                    'Remove Exercise',
+                    'Deletes this move from today’s workout',
+                    <Trash2 size={16} color="#FF7B57" />,
+                    () => removeExerciseFromActive(targetSe.id),
+                    true
+                  )}
+                </ScrollView>
+              </Card>
+            );
+          })()}
+        </SafeAreaView>
+      </Modal>
+
+      {/* Active Workout Title & Notes Editor */}
+      <Modal
+        visible={metaModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMetaModalOpen(false)}>
+        <SafeAreaView className="flex-1 justify-end bg-black/70">
+          <Card className="mx-3 mb-4 gap-3 rounded-3xl border border-[#303034] p-5">
+            <Text className="text-lg font-extrabold text-foreground">Workout Details</Text>
+            <View className="gap-1">
+              <Text className="text-[11px] font-bold uppercase text-muted">Workout Name</Text>
+              <Input
+                value={metaNameDraft}
+                onChangeText={setMetaNameDraft}
+                placeholder="Push Day A"
+                className="border border-[#303034]"
+              />
+            </View>
+            <View className="gap-1">
+              <Text className="text-[11px] font-bold uppercase text-muted">Session Notes</Text>
+              <Input
+                value={metaNotesDraft}
+                onChangeText={setMetaNotesDraft}
+                placeholder="Sleep, energy, tweaks, cues..."
+                className="border border-[#303034]"
+                multiline
+              />
+            </View>
+            <View className="flex-row gap-2">
+              <Button variant="secondary" className="flex-1" onPress={() => setMetaModalOpen(false)}>
+                <Button.Label>Cancel</Button.Label>
+              </Button>
+              <Button
+                className="flex-1"
+                onPress={() => {
+                  updateActiveSessionMeta({
+                    name: metaNameDraft.trim() || session.name,
+                    notes: metaNotesDraft.trim(),
+                  });
+                  setMetaModalOpen(false);
+                }}>
+                <Button.Label>Save</Button.Label>
+              </Button>
+            </View>
+          </Card>
+        </SafeAreaView>
+      </Modal>
 
       {/* Mid-Workout Animated Form Demo Modal */}
       <Modal

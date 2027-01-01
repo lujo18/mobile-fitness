@@ -106,15 +106,17 @@ export function computeExerciseTendonStimulus(
   for (const set of completedSets) {
     if (!set.isCompleted) continue;
 
-    // Warmups carry tiny stimulus; dropsets carry high fatigue but moderate peak tension
+    // Warmups carry tiny stimulus; dropsets & myo-reps carry high fatigue with moderated peak load
     const setScale =
       set.setType === 'warmup'
         ? 0.15
         : set.setType === 'dropset'
           ? 0.65
-          : set.setType === 'amrap' || set.setType === 'failure'
-            ? 1.15
-            : 1.0;
+          : set.setType === 'myorep'
+            ? 0.82
+            : set.setType === 'amrap' || set.setType === 'failure'
+              ? 1.15
+              : 1.0;
 
     // Relative load factor (normalized 0.4..1.15)
     let relLoad = 0.75;

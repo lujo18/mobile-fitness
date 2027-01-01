@@ -6,6 +6,7 @@ import { Modal, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-na
 
 import { RankEmblem } from '@/components/bodygraph/rankAssets';
 import { AcwrDot, getTendonTierPalette, TendonMaterialBadge } from '@/components/bodygraph/RankBadges';
+import { TendonSchematicSvg } from '@/components/bodygraph/TendonSchematicSvg';
 import { MetricAreaChart } from '@/components/charts/BodyMetricCharts';
 import { TENDON_ARMOR_RECIPES, TENDON_MAP } from '@/data/catalog';
 import { scoreToTendonRank } from '@/engines/ranking';
@@ -168,7 +169,26 @@ export default function TendonDetailScreen() {
             </View>
           </View>
 
-          <Text style={{ color: C.text, fontSize: 12.5, lineHeight: 18 }}>{anchor.anatomicalNote}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View
+              style={{
+                backgroundColor: 'rgba(12,12,13,0.55)',
+                borderRadius: 16,
+                padding: 4,
+                borderWidth: 0.75,
+                borderColor: 'rgba(255,255,255,0.08)',
+              }}>
+              <TendonSchematicSvg
+                tendonId={tendonId}
+                warningLevel={warn.level}
+                confidence={state.confidence}
+                size={88}
+              />
+            </View>
+            <Text style={{ flex: 1, minWidth: 0, color: C.text, fontSize: 12.5, lineHeight: 18 }}>
+              {anchor.anatomicalNote}
+            </Text>
+          </View>
 
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[
@@ -212,7 +232,15 @@ export default function TendonDetailScreen() {
                   <Text style={{ color: tierSwatch.fg, fontSize: 10.5, fontWeight: '900', letterSpacing: 1.8 }}>
                     TENDON DURABILITY CARD
                   </Text>
-                  <RankEmblem kind="tendon" tier={rank.tier} size={116} borderColor={tierSwatch.border} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                    <RankEmblem kind="tendon" tier={rank.tier} size={96} borderColor={tierSwatch.border} />
+                    <TendonSchematicSvg
+                      tendonId={tendonId}
+                      warningLevel={warn.level}
+                      confidence={state.confidence}
+                      size={88}
+                    />
+                  </View>
                   <Text style={{ color: tierSwatch.fg, fontSize: 30, fontWeight: '900', textTransform: 'uppercase' }}>
                     {tierSwatch.label}
                   </Text>

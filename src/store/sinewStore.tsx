@@ -482,6 +482,11 @@ interface SinewContextValue {
   addExerciseToActive: (exerciseId: string) => void;
   addMultipleExercisesToActive: (exerciseIds: string[]) => void;
   reorderActiveExercise: (sessionExerciseId: string, dir: 'up' | 'down') => void;
+  toggleActiveSupersetLink: (sessionExerciseId: string) => void;
+  duplicateExerciseInActive: (sessionExerciseId: string) => void;
+  removeExerciseFromActive: (sessionExerciseId: string) => void;
+  fillDownActiveSet: (sessionExerciseId: string, setId: string, field: 'weight' | 'reps' | 'duration') => void;
+  updateActiveSessionMeta: (patch: Partial<Pick<WorkoutSession, 'name' | 'notes'>>) => void;
   swapExerciseInActive: (sessionExerciseId: string, newExerciseId: string, scope: 'today_only' | 'update_routine') => void;
   addSetToActive: (sessionExerciseId: string, setType?: SetType, side?: Side) => void;
   applyWarmupsToActive: (sessionExerciseId: string, workingWeightG: number) => void;
@@ -1812,6 +1817,147 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const toggleActiveSupersetLink = useCallback((sessionExerciseId: string) => {
+    setData((prev) => {
+      if (!prev.activeSession) return prev;
+      const list = prev.activeSession.exercises;
+      const idx = list.findIndex((e) => e.id === sessionExerciseId);
+      if (idx < 0) return prev;
+      const cur = list[idx];
+      const nextItem = list[idx + 1];
+      const copy = [...list];
+
+      // If already linked with the next item, unlink the next item (or unlink self if at end of group).
+      if (cur.supersetGroupId && nextItem?.supersetGroupId === cur.supersetGroupId) {
+        copy[idx + 1] = { ...nextItem, supersetGroupId: null };
+        const remainingCount = copy.filter((x) => x.supersetGroupId === cur.supersetGroupId).length;
+        if (remainingCount <= 1) {
+          copy[idx] = { ...cur, supersetGroupId: null };
+        }
+      } else if (cur.supersetGroupId && !nextItem) {
+        const gid = cur.supersetGroupId;
+        copy[idx] = { ...cur, supersetGroupId: null };
+        if (copy.filter((x) => x.supersetGroupId === gid).length <= 1) {
+          for (let i = 0; i < copy.length; i++) {
+            if (copy[i].supersetGroupId === gid) copy[i] = { ...copy[i], supersetGroupId: null };
+          }
+        }
+      } else if (nextItem) {
+        const gid = cur.supersetGroupId ?? nextItem.supersetGroupId ?? makeId('ss');
+        copy[idx] = { ...cur, supersetGroupId: gid };
+        copy[idx + 1] = { ...nextItem, supersetGroupId: gid };
+      } else if (cur.supersetGroupId) {
+        copy[idx] = { ...cur, supersetGroupId: null };
+      }
+
+      return { ...prev, activeSession: { ...prev.activeSession, exercises: copy } };
+    });
+  }, []);
+
+  const duplicateExerciseInActive = useCallback((sessionExerciseId: string) => {
+    setData((prev) => {
+      if (!prev.activeSession) return prev;
+      const list = prev.activeSession.exercises;
+      const idx = list.findIndex((e) => e.id === sessionExerciseId);
+      if (idx < 0) return prev;
+      const src = list[idx];
+      const newSeId = makeId('se');
+      const clone: SessionExercise = {
+        ...src,
+        id: newSeId,
+        routineExerciseId: null,
+        origin: 'added',
+        supersetGroupId: null,
+        sets: src.sets.map((st, sIdx) => ({
+          ...st,
+          id: makeId('set'),
+          sessionExerciseId: newSeId,
+          setIndex: sIdx,
+          isCompleted: false,
+          completedAt: null,
+          isPrE1rm: false,
+          isPrVolume: false,
+        })),
+      };
+      const copy = [...list];
+      copy.splice(idx + 1, 0, clone);
+      return { ...prev, activeSession: { ...prev.activeSession, exercises: copy } };
+    });
+  }, []);
+
+  const removeExerciseFromActive = useCallback((sessionExerciseId: string) => {
+    setData((prev) => {
+      if (!prev.activeSession) return prev;
+      const removed = prev.activeSession.exercises.find((e) => e.id === sessionExerciseId);
+      const filtered = prev.activeSession.exercises.filter((e) => e.id !== sessionExerciseId);
+      if (removed?.supersetGroupId) {
+        const gid = removed.supersetGroupId;
+        const left = filtered.filter((e) => e.supersetGroupId === gid).length;
+        if (left <= 1) {
+          for (let i = 0; i < filtered.length; i++) {
+            if (filtered[i].supersetGroupId === gid) filtered[i] = { ...filtered[i], supersetGroupId: null };
+          }
+        }
+      }
+      return { ...prev, activeSession: { ...prev.activeSession, exercises: filtered } };
+    });
+  }, []);
+
+  const fillDownActiveSet = useCallback(
+    (sessionExerciseId: string, setId: string, field: 'weight' | 'reps' | 'duration') => {
+      setData((prev) => {
+        if (!prev.activeSession) return prev;
+        return {
+          ...prev,
+          activeSession: {
+            ...prev.activeSession,
+            exercises: prev.activeSession.exercises.map((se) => {
+              if (se.id !== sessionExerciseId) return se;
+              const ex = exerciseMap.get(se.exerciseId);
+              const srcIdx = se.sets.findIndex((s) => s.id === setId);
+              if (srcIdx < 0 || !ex) return se;
+              const src = se.sets[srcIdx];
+              const nextSets = se.sets.map((s, idx) => {
+                if (idx <= srcIdx || s.isCompleted) return s;
+                const patched: LoggedSet = {
+                  ...s,
+                  weightG: field === 'weight' ? src.weightG : s.weightG,
+                  entryUnit: field === 'weight' ? src.entryUnit : s.entryUnit,
+                  reps: field === 'reps' ? src.reps : s.reps,
+                  durationSec: field === 'duration' ? src.durationSec : s.durationSec,
+                };
+                const effLoad = computeEffectiveLoadGrams(
+                  ex.loadMode,
+                  ex.bwCoefficient,
+                  patched.weightG ?? 0,
+                  prev.activeSession!.bodyweightAtSessionG
+                );
+                patched.setVolumeG =
+                  patched.weightG && patched.reps
+                    ? computeSetVolumeGrams(patched.weightG, patched.reps, patched.volumeMultiplierSnapshot, patched.side)
+                    : 0;
+                patched.e1rmG = patched.reps ? computeE1rmGrams(effLoad, patched.reps, patched.rir, patched.setType) : null;
+                return patched;
+              });
+              return { ...se, sets: nextSets };
+            }),
+          },
+        };
+      });
+    },
+    [exerciseMap]
+  );
+
+  const updateActiveSessionMeta = useCallback(
+    (patch: Partial<Pick<WorkoutSession, 'name' | 'notes'>>) => {
+      setData((prev) => {
+        if (!prev.activeSession) return prev;
+        return { ...prev, activeSession: { ...prev.activeSession, ...patch } };
+      });
+    },
+    []
+  );
+
   const swapExerciseInActive = useCallback(
     (sessionExerciseId: string, newExerciseId: string, scope: 'today_only' | 'update_routine') => {
       const newEx = exerciseMap.get(newExerciseId);
@@ -2130,7 +2276,8 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
         }
         totalTutSec += st.durationSec ?? (st.reps ?? 0) * 3;
         const isPrE1rm = st.e1rmG !== null && st.e1rmG > runningPrE1rm;
-        const isPrVolume = st.setType !== 'warmup' && st.setVolumeG > 0 && st.setVolumeG > runningPrVol;
+        const isVolPrEligible = !['warmup', 'dropset', 'myorep', 'isometric_hold'].includes(st.setType);
+        const isPrVolume = isVolPrEligible && st.setVolumeG > 0 && st.setVolumeG > runningPrVol;
         if (isPrE1rm && st.e1rmG) runningPrE1rm = st.e1rmG;
         if (isPrVolume) runningPrVol = st.setVolumeG;
         return { ...st, isPrE1rm, isPrVolume };
@@ -2885,6 +3032,11 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
       addExerciseToActive,
       addMultipleExercisesToActive,
       reorderActiveExercise,
+      toggleActiveSupersetLink,
+      duplicateExerciseInActive,
+      removeExerciseFromActive,
+      fillDownActiveSet,
+      updateActiveSessionMeta,
       swapExerciseInActive,
       addSetToActive,
       applyWarmupsToActive,
@@ -2926,6 +3078,8 @@ export function SinewProvider({ children }: { children: React.ReactNode }) {
       addExerciseToRoutine, addMultipleExercisesToRoutine, removeExerciseFromRoutine, reorderRoutineExercise,
       updateRoutineExercise, toggleRoutineSupersetLink, startWorkout, discardActiveWorkout,
       togglePauseWorkout, addExerciseToActive, addMultipleExercisesToActive, reorderActiveExercise,
+      toggleActiveSupersetLink, duplicateExerciseInActive, removeExerciseFromActive, fillDownActiveSet,
+      updateActiveSessionMeta,
       swapExerciseInActive, addSetToActive, applyWarmupsToActive, updateActiveSet, removeActiveSet,
       restoreSetToActive, toggleSetComplete, updateSessionExerciseNote, finishActiveWorkout, deletePastSession,
       updatePastSessionMeta, updatePastSessionSets, repeatPastSession, saveSessionAsRoutine, importParsedWorkouts,

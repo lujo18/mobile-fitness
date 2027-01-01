@@ -4,7 +4,15 @@ import { ChevronLeft, Copy, History, Pin, Shield, SlidersHorizontal, Trophy } fr
 import React, { useMemo, useState } from 'react';
 import { Linking, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
 
-import { MuscleRankBadge, TendonMaterialBadge } from '@/components/bodygraph/RankBadges';
+import {
+  BODY_VIEW_STYLES,
+  buildHeatmapHighlights,
+  HEATMAP_SCALES,
+  MUSCLE_TO_BODY_AREA,
+  MuscleMapView,
+  type MuscleSlug,
+} from '@/components/bodygraph/musclemap';
+import { AcwrDot, MuscleRankBadge, TendonMaterialBadge } from '@/components/bodygraph/RankBadges';
 import { MetricAreaChart } from '@/components/charts/BodyMetricCharts';
 import { ExerciseMediaPlayer } from '@/components/common/ExerciseMediaPlayer';
 import { TENDON_MAP } from '@/data/catalog';
@@ -13,7 +21,7 @@ import { scoreToTendonRank } from '@/engines/ranking';
 import { findNearestBodyweightG } from '@/engines/recalc';
 import { useSyncUniwindTheme } from '@/hooks/useAppTheme';
 import { useSinew } from '@/store/sinewStore';
-import type { WeightUnit } from '@/types/domain';
+import type { BodyAreaId, WeightUnit } from '@/types/domain';
 
 const REP_LADDER = [1, 3, 5, 8, 10, 12];
 const REST_PRESETS = [null, 60, 90, 120, 180] as const;
@@ -260,6 +268,78 @@ export default function ExerciseDetailScreen() {
             )}
           </View>
         </Card>
+
+        {/* Target Muscles Mini Front + Back Map */}
+        {ex.muscleWeights.length > 0 && (() => {
+          const weightByArea = new Map<BodyAreaId, number>();
+          for (const mw of ex.muscleWeights) {
+            weightByArea.set(mw.bodyAreaId, Math.max(weightByArea.get(mw.bodyAreaId) ?? 0, mw.weight));
+          }
+          const entries = (Object.entries(MUSCLE_TO_BODY_AREA) as Array<[MuscleSlug, BodyAreaId | null]>)
+            .filter(([, area]) => area && weightByArea.has(area))
+            .map(([muscle, area]) => ({
+              muscle,
+              intensity: weightByArea.get(area as BodyAreaId) ?? 0,
+            }));
+          const highlights = buildHeatmapHighlights(entries, {
+            colorScale:
+              data.bodyDisplayPrefs.rankPaletteMode === 'vivid'
+                ? HEATMAP_SCALES.thermalSmooth
+                : HEATMAP_SCALES.citron,
+          });
+          const gender = data.bodyDisplayPrefs.anatomyGender;
+          return (
+            <Card className="gap-3 p-4">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-sm font-bold text-foreground">Target Muscles</Text>
+                <Text className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                  Primary · Synergists
+                </Text>
+              </View>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-evenly',
+                  alignItems: 'center',
+                  backgroundColor: '#111114',
+                  borderRadius: 16,
+                  paddingVertical: 10,
+                  borderWidth: 0.75,
+                  borderColor: 'rgba(255,255,255,0.08)',
+                }}>
+                {(['front', 'back'] as const).map((viewSide) => (
+                  <View key={viewSide} style={{ alignItems: 'center', gap: 4 }}>
+                    <MuscleMapView
+                      gender={gender}
+                      side={viewSide}
+                      width={gender === 'female' ? 92 : 104}
+                      height={gender === 'female' ? 204 : 182}
+                      style={BODY_VIEW_STYLES.citronCadre}
+                      highlights={highlights}
+                      showSubGroups={false}
+                    />
+                    <Text style={{ color: '#6C6C73', fontSize: 8.5, fontWeight: '800', letterSpacing: 1.5 }}>
+                      {viewSide.toUpperCase()}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <View className="flex-row flex-wrap gap-1.5">
+                {ex.muscleWeights.map((mw) => (
+                  <Chip
+                    key={mw.bodyAreaId}
+                    size="sm"
+                    variant={mw.isPrimary ? 'soft' : 'secondary'}
+                    color={mw.isPrimary ? 'accent' : 'default'}>
+                    <Chip.Label className="text-[10px] capitalize">
+                      {mw.bodyAreaId} · {Math.round(mw.weight * 100)}%
+                    </Chip.Label>
+                  </Chip>
+                ))}
+              </View>
+            </Card>
+          );
+        })()}
 
         {/* Progress Curve (5 metrics incl. BW Ratio + Compare overlay + 1M/3M/6M/1Y/All) */}
         <Card className="gap-2.5 p-4">

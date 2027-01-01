@@ -59,9 +59,10 @@ export function ExerciseMediaPlayer({
             width: size,
             height: size,
             borderRadius: 12,
-            backgroundColor: thumbUri && !errored ? '#DFF2FC' : C.raised,
+            backgroundColor: C.raised,
             borderWidth: 1,
             borderColor: C.hairline,
+            padding: thumbUri && !errored ? 2 : 0,
             overflow: 'hidden',
             alignItems: 'center',
             justifyContent: 'center',
@@ -69,15 +70,24 @@ export function ExerciseMediaPlayer({
           style,
         ]}>
         {thumbUri && !errored ? (
-          <Image
-            source={{ uri: thumbUri }}
-            cachePolicy="disk"
-            contentFit="cover"
-            transition={120}
-            style={{ width: size, height: size }}
-            accessibilityLabel={`${name} form preview`}
-            onError={() => setErrored(true)}
-          />
+          <View
+            style={{
+              width: '100%',
+              height: '100%',
+              borderRadius: 9,
+              backgroundColor: '#E8F2F7',
+              overflow: 'hidden',
+            }}>
+            <Image
+              source={{ uri: thumbUri }}
+              cachePolicy="disk"
+              contentFit="cover"
+              transition={120}
+              style={{ width: '100%', height: '100%' }}
+              accessibilityLabel={`${name} form preview`}
+              onError={() => setErrored(true)}
+            />
+          </View>
         ) : (
           <Dumbbell size={Math.round(size * 0.4)} color={C.secondary} />
         )}
@@ -109,26 +119,36 @@ export function ExerciseMediaPlayer({
         {
           borderRadius: 20,
           overflow: 'hidden',
-          backgroundColor: activeUri && !errored ? '#DFF2FC' : C.surface,
+          backgroundColor: '#16161A',
           borderWidth: 1,
           borderColor: C.hairline,
           position: 'relative',
-          height: 270,
+          height: 274,
+          padding: activeUri && !errored ? 10 : 0,
           alignItems: 'center',
           justifyContent: 'center',
         },
         style,
       ]}>
       {activeUri && !errored ? (
-        <Image
-          source={{ uri: activeUri }}
-          cachePolicy="disk"
-          contentFit="contain"
-          transition={80}
-          style={{ width: '100%', height: '100%' }}
-          accessibilityLabel={`${name} exercise demonstration`}
-          onError={() => setErrored(true)}
-        />
+        <View
+          style={{
+            width: '100%',
+            height: '100%',
+            borderRadius: 14,
+            backgroundColor: '#E9F2F7',
+            overflow: 'hidden',
+          }}>
+          <Image
+            source={{ uri: activeUri }}
+            cachePolicy="disk"
+            contentFit="contain"
+            transition={80}
+            style={{ width: '100%', height: '100%' }}
+            accessibilityLabel={`${name} exercise demonstration`}
+            onError={() => setErrored(true)}
+          />
+        </View>
       ) : (
         <View style={{ alignItems: 'center', gap: 8, padding: 20 }}>
           <Dumbbell size={36} color={C.secondary} />

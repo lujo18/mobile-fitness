@@ -206,9 +206,10 @@ export function recalculateSessionsAndTendons<
 
         let isPrE1rm = false;
         let isPrVolume = false;
-        const isScored = st.setType !== 'warmup' && st.setType !== 'dropset';
+        const isWorking = st.setType !== 'warmup';
+        const isVolPrEligible = !['warmup', 'dropset', 'myorep', 'isometric_hold'].includes(st.setType);
 
-        if (isScored) {
+        if (isWorking) {
           totalWorkingSets += 1;
           totalVolumeG += vol;
           if (st.durationSec) {
@@ -224,7 +225,7 @@ export function recalculateSessionsAndTendons<
               bestE1rmByEx.set(se.exerciseId, e1rm);
             }
           }
-          if (vol > 0) {
+          if (isVolPrEligible && vol > 0) {
             const prevVol = bestVolByEx.get(se.exerciseId) ?? 0;
             if (vol > prevVol) {
               isPrVolume = true;

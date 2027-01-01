@@ -6,6 +6,7 @@ import { Modal, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-na
 
 import { RankEmblem } from '@/components/bodygraph/rankAssets';
 import { getMuscleTierPalette, getTendonTierPalette } from '@/components/bodygraph/RankBadges';
+import { StreakMedallionSvg } from '@/components/bodygraph/StreakMedallionSvg';
 import { computeSideAsymmetryList } from '@/engines/muscleMapBridge';
 import { useSyncUniwindTheme } from '@/hooks/useAppTheme';
 import { useSinew } from '@/store/sinewStore';
@@ -275,25 +276,37 @@ export default function AwardsCabinetScreen() {
               key={b.id}
               style={{
                 backgroundColor: C.surface,
-                borderRadius: 16,
+                borderRadius: 18,
                 borderWidth: 0.75,
                 borderColor: b.earned ? b.accentColor : C.hairline,
-                padding: 13,
-                gap: 7,
+                padding: 12,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
               }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <View style={{ flex: 1, paddingRight: 10 }}>
-                  <Text style={{ color: b.earned ? b.accentColor : C.ink, fontSize: 13.5, fontWeight: '800' }}>
-                    {b.title}
+              <StreakMedallionSvg badgeId={b.id} accentColor={b.accentColor} earned={b.earned} size={46} />
+              <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ color: b.earned ? b.accentColor : C.ink, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                      {b.title}
+                    </Text>
+                    <Text style={{ color: C.secondary, fontSize: 11.5 }}>{b.subtitle}</Text>
+                  </View>
+                  <Text
+                    style={{
+                      flexShrink: 0,
+                      color: b.earned ? b.accentColor : C.tertiary,
+                      fontSize: 10.5,
+                      fontWeight: '800',
+                      fontVariant: ['tabular-nums'],
+                    }}>
+                    {b.earned ? 'UNLOCKED' : b.progressText}
                   </Text>
-                  <Text style={{ color: C.secondary, fontSize: 11.5 }}>{b.subtitle}</Text>
                 </View>
-                <Text style={{ color: b.earned ? b.accentColor : C.tertiary, fontSize: 11.5, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-                  {b.earned ? 'UNLOCKED' : b.progressText}
-                </Text>
-              </View>
-              <View style={{ height: 4, borderRadius: 2, backgroundColor: '#2A2A30', overflow: 'hidden' }}>
-                <View style={{ width: `${Math.round(b.progress * 100)}%`, height: '100%', backgroundColor: b.accentColor }} />
+                <View style={{ height: 4, borderRadius: 2, backgroundColor: '#2A2A30', overflow: 'hidden' }}>
+                  <View style={{ width: `${Math.round(b.progress * 100)}%`, height: '100%', backgroundColor: b.accentColor }} />
+                </View>
               </View>
             </View>
           ))}
